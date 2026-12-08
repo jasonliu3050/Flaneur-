@@ -1,5 +1,5 @@
 // 巴黎漫游记 离线缓存：网络优先，断网时用缓存
-const CACHE = 'paris-v1';
+const CACHE = 'paris-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
