@@ -4018,7 +4018,7 @@ function prPose(n,sx){const a=n.act,s=Math.sin(t*2+(n.ph||0));
 function drawHome(showPets){if(showPets&&!yard&&luna&&luna.live===inside.name)luna.kids.forEach((k,i)=>{g.save();g.translate(110+i*45,215);g.scale(.6,.6);person(Math.sin(t+i)*8,0,['#e8a92e','#d6336c','#2e9e8f'][i%3]);g.restore();text(k.n,110+i*45,236,10)});
  [...(furn[key()]||[])].sort((a,b)=>(b.id==='rug')-(a.id==='rug')).forEach(o=>{if(!o.r){drawFurn(o.id,o.x,o.y);return}g.save();g.translate(o.x,o.y);g.rotate(o.r*Math.PI/2);drawFurn(o.id,0,0);g.restore()});
  {const pv=furnPreview();if(pv){g.save();g.globalAlpha=.45+.2*Math.sin(t*5);g.translate(me.x,me.y);g.rotate(rotNow*Math.PI/2);drawFurn(pv,0,0);g.restore()}}{const pl0=plants[key()]||[];if(yard)germTick(pl0);pl0.slice().sort((a,b)=>a.y-b.y).forEach(drawPlant)}
- drawPets()}
+ if(typeof drawPets==='function')drawPets()}
 function drawYard(){const s2=sky();box(0,0,360,320,'#8fae72');for(let i=0;i<40;i++)box((i*97)%350,40+(i*61)%270,3,7,'#6f9a55');
  for(let i=0;i<19;i++)box(i*19+4,14,8,34,'#e8e0d0');box(0,26,360,5,'#e8e0d0');box(0,190,14,60,'#4a3a30');dot(10,220,2,'#e8c15a');text('回屋里',46,224,13,'#fff');drawHome(true);
  g.fillStyle='rgba(20,30,80,'+s2.night*.45+')';g.fillRect(0,0,360,320)}
@@ -7205,7 +7205,7 @@ function openCab(o){const cab=cabOf(o),cells=(list,k)=>'<div class="grid">'+list
 const PFAV={cat:['cattree','fishtank'],dog:['doghouse']},PHIGH={cattree:30,sofa:12,bed:12,table:14,shelf:26,cabinet:20,desk:14};
 const petIndoor=p=>{const n=inside.name;return !GARDEN.includes(n)||(furn[n]||[]).some(o=>(PFAV[p.type]||[]).includes(o.id))};
 const petHere=p=>!!inside&&!vault&&(GARDEN.includes(inside.name)?petIndoor(p)!==yard:!yard);
-const PST=new WeakMap(),rnd=(a,b)=>a+Math.random()*(b-a);
+const PST=new WeakMap(),pRnd=(a,b)=>a+Math.random()*(b-a);
 const pBounds=()=>{const L=hlay();return L?[30,L.w-30,40,L.h-30]:[40,320,100,280]};
 const pFurn=ids=>{const a=(furn[key()]||[]).filter(o=>ids.includes(o.id));
  if(ids.includes('bed')&&!yard&&owned.includes(inside.name)){const L=hlay();a.push(L?(L.bedF||={id:'bed',x:L.b[0],y:L.b[1]}):{id:'bed',x:310,y:80,fix:1})}return a};
@@ -7215,17 +7215,17 @@ function pGo(p,s,x,y,v,then){const L=hlay();s.path=[];if(L){const at=(x,y)=>L.ro
 function pWalk(p,s,v,dt){const q=s.path[0];if(!q)return true;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),m=v*dt;
  if(d<=Math.max(3,m)){p.x=q.x;p.y=q.y;s.path.shift()}else{p.x+=dx/d*m;p.y+=dy/d*m}return !s.path.length}
 function pSet(s,st,tm){s.st=st;s.tm=tm;s.path=[];s.wander=false}
-function pIdle(s){s.pt=s.f=s.then=null;s.lift=0;pSet(s,'idle',rnd(1,4))}
+function pIdle(s){s.pt=s.f=s.then=null;s.lift=0;pSet(s,'idle',pRnd(1,4))}
 const pFree=s=>s&&!s.pt&&(s.st==='idle'||(s.st==='go'&&s.wander));
 const pRoom=(f,list)=>list.filter(q=>PST.get(q)?.f===f).length<({cattree:2,doghouse:1}[f.id]||3);
 function pUse(p,s,f,list,now){const k=f.id,off=list.filter(q=>PST.get(q)?.f===f).length;s.f=f;
  const x=f.x+(k==='doghouse'?0:off*14-(k==='fishtank'?14:6)),y=f.y+(k==='fishtank'?30:k==='doghouse'?6:0);
- const done=()=>{pSet(s,k==='fishtank'?'watch':'rest',rnd(12,30));s.lift=k==='cattree'?30-off*14:0};
+ const done=()=>{pSet(s,k==='fishtank'?'watch':'rest',pRnd(12,30));s.lift=k==='cattree'?30-off*14:0};
  if(now){p.x=x;p.y=y;done()}else pGo(p,s,x,y,p.type==='dog'?60:48,done)}
 function pPair(a,sa,b,sb,kind){sa.pt=b;sb.pt=a;
  if(kind==='chase'){pSet(sa,'chase',7);const h=pFurn(Object.keys(PHIGH)).sort((m,n)=>dist(m,b)-dist(n,b))[0];
   if(h){sb.f=h;pGo(b,sb,h.x,h.y,105,()=>{pSet(sb,'perch',7);sb.lift=PHIGH[h.id]});sb.st='flee'}else{pSet(sb,'flee',7)}return}
- pSet(sb,'wait',30);pGo(a,sa,b.x+(a.x<b.x?-18:18),b.y,60,()=>{const tm=kind==='play'?rnd(6,9):rnd(8,16);pSet(sa,kind,tm);pSet(sb,kind,tm);sa.cx=sb.cx=(a.x+b.x)/2;sa.cy=sb.cy=b.y;sa.ph=0;sb.ph=Math.PI})}
+ pSet(sb,'wait',30);pGo(a,sa,b.x+(a.x<b.x?-18:18),b.y,60,()=>{const tm=kind==='play'?pRnd(6,9):pRnd(8,16);pSet(sa,kind,tm);pSet(sb,kind,tm);sa.cx=sb.cx=(a.x+b.x)/2;sa.cy=sb.cy=b.y;sa.ph=0;sb.ph=Math.PI})}
 function pChoose(p,s,list){const r=Math.random(),night=hour()>=22||hour()<6,[x0,x1,y0,y1]=pBounds();
  const mate=t=>list.filter(q=>q!==p&&q.type===t&&pFree(PST.get(q))).sort(()=>Math.random()-.5)[0],pick=id=>pFurn([id]).find(f=>pRoom(f,list));
  let f,m;
@@ -7234,11 +7234,11 @@ function pChoose(p,s,list){const r=Math.random(),night=hour()>=22||hour()<6,[x0,
  if(p.type==='dog'){if(r<(night?.75:.25)&&(f=pick('doghouse')))return pUse(p,s,f,list);
   if(r<.65&&(m=mate('dog')))return pPair(p,s,m,PST.get(m),'play');
   if(r<.9&&!(s.cd>t)&&(m=mate('cat'))){s.cd=t+20;return pPair(p,s,m,PST.get(m),'chase')}}
- pGo(p,s,rnd(x0,x1),rnd(Math.max(y0,y1-(hlay()?400:130)),y1),p.type==='dog'?60:p.type==='snake'?18:40)}
+ pGo(p,s,pRnd(x0,x1),pRnd(Math.max(y0,y1-(hlay()?400:130)),y1),p.type==='dog'?60:p.type==='snake'?18:40)}
 function petTick(dt){const list=(homePets[inside.name]||[]).filter(petHere),[x0,x1,y0,y1]=pBounds();
  for(const p of list){let s=PST.get(p);const sc=key();
-  if(!s||s.sc!==sc){s={sc};PST.set(p,s);pIdle(s);s.tm=rnd(.3,2.5);
-   if(p.x<x0||p.x>x1||p.y<y0||p.y>y1){p.x=rnd(x0,x1);p.y=rnd(y1-120,y1)}
+  if(!s||s.sc!==sc){s={sc};PST.set(p,s);pIdle(s);s.tm=pRnd(.3,2.5);
+   if(p.x<x0||p.x>x1||p.y<y0||p.y>y1){p.x=pRnd(x0,x1);p.y=pRnd(y1-120,y1)}
    const f=pFurn(PFAV[p.type]||[]).find(f=>pRoom(f,list));if(f&&Math.random()<.75)pUse(p,s,f,list,true)}}
  for(const p of list){const s=PST.get(p),o=s.pt,so=o&&PST.get(o);
   if((o&&(!list.includes(o)||so.pt!==p))||(s.f&&!pFurn([s.f.id]).some(f=>f===s.f||(f.fix&&s.f.fix)))){pIdle(s);continue}
@@ -7248,7 +7248,7 @@ function petTick(dt){const list=(homePets[inside.name]||[]).filter(petHere),[x0,
   if(s.st==='chase'){if(!s.path.length||(s.re=(s.re||0)-dt)<=0){s.re=.5;pGo(p,s,o.x+(p.x<o.x?-20:20),o.y+(so.lift?24:0),88);s.st='chase'}pWalk(p,s,88,dt)}
   if(s.st==='play'){s.ph+=dt*3.2;p.x=s.cx+Math.cos(s.ph)*24;p.y=s.cy+Math.sin(s.ph)*13}
   if((s.tm-=dt)<=0){if(s.st==='idle')pChoose(p,s,list);else{if(o)pIdle(so);pIdle(s)}}}}
-function pGo2(p,s,x0,x1,y0,y1){const tm=s.tm;pGo(p,s,rnd(x0,x1),rnd(y0,y1),105);s.st='flee';s.tm=tm}
+function pGo2(p,s,x0,x1,y0,y1){const tm=s.tm;pGo(p,s,pRnd(x0,x1),pRnd(y0,y1),105);s.st='flee';s.tm=tm}
 const PBUB={groom:'👅♥',cuddle:'💤',rest:'💤',play:'♪',chase:'汪！',flee:'‼',perch:'嘶…',watch:'👀'};
 function drawPets(){if(!inside||!owned.includes(inside.name))return;
  for(const p of (homePets[inside.name]||[]).filter(petHere).sort((a,b)=>a.y-b.y)){const s=PST.get(p)||{st:'idle'},k=(.55+.45*Math.min(1,(day-p.born)/ADULT))*(s.st==='rest'&&s.f?.id==='doghouse'?.8:1);
