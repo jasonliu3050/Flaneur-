@@ -5620,6 +5620,49 @@ function addictKeep(){if(paused||!gang||!gang.m)return;const want=Math.min(gang.
 setInterval(()=>{try{addictKeep()}catch(e){}},4000);
 const _maA=moonActs;moonActs=function(o){_maA(o);if(inside||me.car||!moonCnt())return;const now=nowD(),z=npcs.find(n=>n.addict&&n.hp>0&&!n.fight&&dist(n,me)<45&&(n.mcd||0)<now);if(!z)return;
  o.unshift(['🧟 卖给瘾君子',()=>{let q=1;while(q<3&&!count('moon'+q))q++;if(!count('moon'+q))return;take('moon'+q);pruneQuick();const g2=MBASE[q];coins+=g2;z.mcd=now+1/24;lunaSaw('moon');let t2='瘾君子抖着手把皱巴巴的钱塞给你。金币 +'+g2;if(copSees(300)){wanted(1);t2+='。被巡逻的警察看见了！'}else if(Math.random()<.1){moonHeat(10);t2+='。他到处跟人说是你卖的，热度 +10'}note(t2,4);save()}])};
+/* ===== 超市手推车：推着跑、松手后顺着惯性继续滑、可以推出超市 ===== */
+let carts=[],cartHeld=null,cartSeeded={},cartPrev=null,cartV={x:0,y:0};
+const cartLoc=()=>inside?inside.name+'@'+inside.x:null;
+const cartHere=c=>c.loc===cartLoc()&&(!inside||inside.name!=='超市'||(c.fl||0)===mf);
+function cartSeed(){if(!inside||inside.name!=='超市'||mf)return;const k=cartLoc();if(cartSeeded[k])return;cartSeeded[k]=1;const H=BIG['超市'].h;let n=0;
+ for(let x=60;x<700&&n<4;x+=34){const y=H-120;if(!blocked(x,y,14)){carts.push({loc:k,fl:0,x,y,a:-Math.PI/2,vx:0,vy:0});n++}}}
+function cartTick(dt){cartSeed();const loc=cartLoc();
+ if(cartHeld&&(me.car||me.riding||me.hp<=0))cartLet();
+ if(cartHeld){const c=cartHeld;if(c.loc!==loc||(inside&&inside.name==='超市'&&(c.fl||0)!==mf)){c.loc=loc;c.fl=inside&&inside.name==='超市'?mf:0;cartPrev=null}
+  if(cartPrev&&dt>0){const k=Math.min(1,dt*10);cartV.x+=((me.x-cartPrev.x)/dt-cartV.x)*k;cartV.y+=((me.y-cartPrev.y)/dt-cartV.y)*k}
+  cartPrev={x:me.x,y:me.y};const a=Math.hypot(cartV.x,cartV.y)>25?Math.atan2(cartV.y,cartV.x):c.a,nx=me.x+Math.cos(a)*24,ny=me.y+Math.sin(a)*24;c.a=a;
+  if(!blocked(nx,ny,9)){c.x=nx;c.y=ny}if(dist(c,me)>48)cartLet();return}
+ for(const c of carts){if(c.loc!==loc||!(c.vx||c.vy))continue;if(inside&&inside.name==='超市'&&(c.fl||0)!==mf)continue;
+  const nx=c.x+c.vx*dt,ny=c.y+c.vy*dt;if(!blocked(nx,c.y,9))c.x=nx;else{c.vx*=-.35;smokeOk(c)}if(!blocked(c.x,ny,9))c.y=ny;else{c.vy*=-.35;smokeOk(c)}
+  const sp=Math.hypot(c.vx,c.vy);if(sp>12)c.a=Math.atan2(c.vy,c.vx);
+  if(sp>90)cartRam(c,sp);
+  const f=Math.exp(-.9*dt);c.vx*=f;c.vy*=f;if(sp<6)c.vx=c.vy=0}}
+function smokeOk(c){}
+function cartLet(){const c=cartHeld;if(!c)return;cartHeld=null;const sp=Math.hypot(cartV.x,cartV.y),k=sp>360?360/sp:1;c.vx=cartV.x*k;c.vy=cartV.y*k;cartV={x:0,y:0};cartPrev=null}
+function drawCart(c){g.save();g.translate(c.x,c.y);g.rotate(c.a);
+ dot(-9,-9,2.4,'#222');dot(-9,9,2.4,'#222');dot(10,-8,2.4,'#222');dot(10,8,2.4,'#222');
+ g.fillStyle='rgba(0,0,0,.18)';g.fillRect(-11,-9,26,20);
+ g.fillStyle='#c9ced6';g.fillRect(-12,-10,26,20);g.fillStyle='#8f97a3';g.fillRect(-10,-8,22,16);
+ g.strokeStyle='#e8ebef';g.lineWidth=1;g.beginPath();for(let i=-6;i<=10;i+=4){g.moveTo(i,-8);g.lineTo(i,8)}for(let j=-4;j<=4;j+=4){g.moveTo(-10,j);g.lineTo(12,j)}g.stroke();
+ g.fillStyle='#d33a2c';g.fillRect(-17,-11,3,22);g.fillStyle='#9aa1ab';g.fillRect(-14,-9,2,2);g.fillRect(-14,7,2,2);g.restore()}
+const _cbt=binTick;binTick=function(dt){_cbt(dt);try{cartTick(dt)}catch(e){}};
+const _cdr=drawRoom;drawRoom=function(){_cdr();for(const c of carts)if(cartHere(c))drawCart(c)};
+const _cdg=drawGadgets;drawGadgets=function(){_cdg();if(!inside)for(const c of carts)if(c.loc===null)drawCart(c)};
+const _caa=allActs;allActs=function(){const o=_caa();if(me.car)return o;
+ if(cartHeld)o.unshift(['松开购物车',cartLet]);else{const c=carts.find(c=>cartHere(c)&&dist(c,me)<34);if(c)o.unshift(['推购物车',()=>{cartHeld=c;c.vx=c.vy=0;c.a=Math.atan2(c.y-me.y,c.x-me.x);cartPrev=null;cartV={x:0,y:0};note('推起了购物车。跑起来再松手，它会自己滑出去',3)}])}return o};
+/* 手推车实体：像车一样撞人、像垃圾桶一样挡人 */
+const CART_R=13;
+function cartRam(c,sp){const kb=(x,y)=>{const sd=((c.vx*(y-c.y)-c.vy*(x-c.x))>0)?1:-1;return{vx:c.vx*.85+(-c.vy/sp)*sd*60,vy:c.vy*.85+(c.vx/sp)*sd*60,t:0,side:sd}},dm=Math.max(.6,sp/140);
+ if(!inside){for(const n of [...npcs]){if(n.friend||n.tame||n.hp<=0||n.bumped>t||dist(n,c)>CART_R+Math.min(n.r,12))continue;n.bumped=t+1;const k=n.tank?null:kb(n.x,n.y);damage(n,dm,true);
+  if(k){if(npcs.includes(n))n.kb=k;else{const cp=corpses[corpses.length-1];if(cp&&cp.x===n.x&&cp.y===n.y){cp.r=11;cp.kb=k}}}c.vx*=.45;c.vy*=.45;if(n.k==='civ'&&copSees(300))wantedAt(1);return}}
+ else for(const e of SHOPIN){if(e.h!==inside||e.carT>t||(typeof mfOk==='function'&&!mfOk(e)))continue;if(Math.hypot(e.px-c.x,e.py-c.y)>CART_R+9)continue;e.carT=t+1;custHit(e,dm);if(SHOPIN.includes(e))e.kb=kb(e.px,e.py);c.vx*=.45;c.vy*=.45;return}}
+function cartBlock(){const loc=cartLoc();for(const c of carts){if(c.loc!==loc)continue;if(inside&&inside.name==='超市'&&(c.fl||0)!==mf)continue;
+ if(!inside)for(const n of npcs){if(n.tame||n.hp<=0)continue;const dx=n.x-c.x,dy=n.y-c.y;if(Math.abs(dx)>30||Math.abs(dy)>30)continue;const d=Math.hypot(dx,dy)||.01,need=CART_R+Math.min(n.r,12)-2;if(d<need){const nx=n.x+dx/d*(need-d),ny=n.y+dy/d*(need-d);if(!blockedB(nx,ny,Math.min(n.r,14))){n.x=nx;n.y=ny}}}
+ else for(const e of SHOPIN){if(e.h!==inside)continue;const dx=e.px-c.x,dy=e.py-c.y,d=Math.hypot(dx,dy)||.01,need=CART_R+7;if(d<need){e.px+=dx/d*(need-d);e.py+=dy/d*(need-d)}}
+ if(c!==cartHeld&&!me.car&&!me.riding){const dx=c.x-me.x,dy=c.y-me.y,d=Math.hypot(dx,dy)||.01,need=CART_R+9.5;if(d<need){const o=need-d,nx=c.x+dx/d*o,ny=c.y+dy/d*o;if(!blocked(nx,ny,9)&&!carts.some(q=>q!==c&&q.loc===c.loc&&Math.hypot(q.x-nx,q.y-ny)<CART_R*2-2)){c.x=nx;c.y=ny;c.a=Math.atan2(dy,dx)}else{const mx=me.x-dx/d*o,my=me.y-dy/d*o;if(!blocked(mx,my,10)){me.x=mx;me.y=my}}}}}
+ for(let i=0;i<carts.length;i++)for(let j=i+1;j<carts.length;j++){const a=carts[i],b=carts[j];if(a.loc!==loc||b.loc!==loc)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01;if(d<CART_R*2-2){const o=(CART_R*2-2-d)/2,ux=dx/d,uy=dy/d;if(a!==cartHeld&&!blocked(a.x-ux*o,a.y-uy*o,9)){a.x-=ux*o;a.y-=uy*o}if(b!==cartHeld&&!blocked(b.x+ux*o,b.y+uy*o,9)){b.x+=ux*o;b.y+=uy*o}
+  const rv=(a.vx-b.vx)*ux+(a.vy-b.vy)*uy;if(rv>0){a.vx-=rv*ux;a.vy-=rv*uy;b.vx+=rv*ux;b.vy+=rv*uy}}}}
+const _cbt2=binTick;binTick=function(dt){_cbt2(dt);try{cartBlock();if(cartHeld){const sp=Math.hypot(cartV.x,cartV.y);if(sp>90){const c=cartHeld,vx=c.vx,vy=c.vy;c.vx=cartV.x;c.vy=cartV.y;cartRam(c,sp);c.vx=vx;c.vy=vy}}}catch(e){}};
 size();buildSolids();fixSpots();initBus();load();convertExtras();populate();loadCars();initBins();addBenchDepth();births();setTimeout(()=>{if(!AC)note('点一下屏幕，开启音乐和音效',6)},800);
 if(NEW0){const h0=houses.find(o=>o.name==='公寓小屋');if(h0){enter(h0);me.x=180;me.y=240;note('这是你的小屋。出门就是巴黎，晚上回来睡觉。',6)}}
 ITEMS.ug_seal={n:'蛇钟铜印',type:'goods',max:1};
