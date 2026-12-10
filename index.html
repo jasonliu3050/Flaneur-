@@ -33,11 +33,13 @@ button{border-radius:12px;border:2px solid var(--ink);background:var(--paper);co
 #tool{border-radius:50%;padding:4px;border-width:3px}
 #menu{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:84px;display:flex;flex-direction:column;gap:6px;z-index:3}#menu button{position:static;min-width:104px}.hpbar{position:relative;width:150px;height:16px;background:#3a2a2a;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin:2px 0}.hpbar i{position:absolute;left:0;top:0;bottom:0;background:#d9463a}.hpbar span{position:absolute;inset:0;text-align:center;font-size:.7rem;line-height:16px;color:#fff}
 #acts{position:absolute;right:calc(max(16px,env(safe-area-inset-right,0px)) + 22px);bottom:146px;z-index:5}
-#actBtn{min-width:88px;max-width:150px;padding:8px 12px;border-radius:18px;border:3px solid var(--accent);box-shadow:0 0 0 3px #fff8;line-height:1.2;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#actBtn{min-width:88px;max-width:140px;max-height:76px;overflow:hidden;padding:8px 12px;border-radius:18px;border:3px solid var(--accent);box-shadow:0 0 0 3px #fff8;line-height:1.2;text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#actBtn .l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;font-size:.88rem;line-height:1.2}
 #actBtn small{display:block;font-weight:600;font-size:.68rem;opacity:.7;margin-top:2px}
 #actBtn.open{background:var(--accent);color:#fff}
-#actWh{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;flex-direction:column-reverse;gap:4px;pointer-events:none;width:max-content;max-width:62vw}
+#actWh{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;flex-direction:column-reverse;gap:4px;pointer-events:none;width:max-content;max-width:min(62vw,230px)}
 #actWh div{height:36px;line-height:32px;padding:0 14px;box-sizing:border-box;background:var(--paper);border:2px solid var(--ink);border-radius:18px;font-weight:700;font-size:.9rem;opacity:.8;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#actWh div.more{height:22px;line-height:20px;padding:0 10px;font-size:.7rem;font-weight:600;opacity:.85;background:var(--paper);border-style:dashed;border-radius:11px}
 #actWh div.on{background:var(--accent);color:#fff;opacity:1;transform:scale(1.05);transform-origin:right center}
 button:focus-visible{outline:3px solid var(--accent)}
 #mapWrap{position:relative;margin-top:8px;height:calc(100% - 64px);border:2px solid var(--ink);border-radius:10px;overflow:hidden}
@@ -83,10 +85,11 @@ button:focus-visible{outline:3px solid var(--accent)}
 #fightHud em{font-style:normal;width:2.4em;opacity:.7}
 #fightHud .fhBar{position:relative;flex:1;height:12px;border:2px solid var(--ink);border-radius:7px;background:#e4dac3}
 #fightHud .fhBar i{position:absolute;top:0;bottom:0}
-#fightHud .fhBar .s{left:0;width:8%;background:#b9c3d6;border-radius:5px 0 0 5px}
-#fightHud .fhBar .g{left:30%;width:45%;background:#7fb069}
+#fightHud .fhBar.t{background:#bdbab0}
+#fightHud .fhBar.p{background:#e4dac3}
+#fightHud .fhBar .g{left:30%;width:45%;background:#7fb069;border-radius:3px;box-shadow:0 0 0 1px #4f7d3f inset}
 #fightHud .fhBar .y{left:75%;width:13%;background:#f0c24b}
-#fightHud .fhBar .r{left:88%;width:12%;background:#d9463a;border-radius:0 5px 5px 0}
+#fightHud .fhBar .r{left:88%;width:12%;background:repeating-linear-gradient(135deg,#d9463a 0 4px,#b8352b 4px 8px);border-radius:0 5px 5px 0}
 #fhT{position:absolute;top:-5px;bottom:-5px;left:30%;width:5px;margin-left:-2.5px;background:var(--ink);border:1px solid #fff;border-radius:3px}
 #fightHud .fhBar.p{overflow:hidden}
 #fightHud .fhBar.p u{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);text-decoration:none}
@@ -97,9 +100,10 @@ button:focus-visible{outline:3px solid var(--accent)}
 <div class="chip" id="stat"></div><div class="chip" id="zone" role="button" aria-label="展开菜单：角色、背包、任务、地图"></div><div class="chip" id="msg"></div><div class="chip" id="msgMini" hidden role="button" aria-label="有新提示，点一下查看">💬</div>
 <div id="menu" hidden><button id="setBtn">设置</button><button id="meBtn">角色</button><button id="bagBtn">背包</button><button id="logBtn">任务</button><button id="mapBtn">地图</button></div><div id="acts"></div>
 <div id="pedals" hidden><button id="gas" aria-label="加速">加速</button><button id="brake" aria-label="刹车">刹车</button></div><div id="wheel" hidden></div><button id="tool" aria-label="单击使用，按住滑动控制方向；双击后上拉切换工具"></button><button id="rot" hidden aria-label="旋转家具"><span>⟳</span><b>旋转</b></button>
-<div class="chip" id="fightHud" hidden data-s="ok"><div class="fhTop"><b id="fhName">水里的家伙</b><span id="fhS">按住收线</span></div><div class="fhRow"><em>张力</em><div class="fhBar"><i class="s"></i><i class="g"></i><i class="y"></i><i class="r"></i><b id="fhT"></b></div></div><div class="fhRow"><em>鱼线</em><div class="fhBar p"><u id="fhP"></u></div></div><div class="fhTip">按住收线 · 松手放线 · 指针别进红区</div></div><div id="panel" hidden></div><div id="ghost" hidden></div>
+<div class="chip" id="fightHud" hidden data-s="ok"><div class="fhTop"><b id="fhName">水里的家伙</b><span id="fhS">按住收线</span></div><div class="fhRow"><em>张力</em><div class="fhBar t"><i class="g"></i><i class="r"></i><b id="fhT"></b></div></div><div class="fhRow"><em>鱼线</em><div class="fhBar p"><u id="fhP"></u></div></div><div class="fhTip">绿＝鱼靠近 · 灰＝没进展 · 红＝鱼线倒退，拉满断线</div></div><div id="panel" hidden></div><div id="ghost" hidden></div>
 </div>
 <script>
+// ═══ 00-core-world.js ═══ 函数: showErr segDist
 let errBox=null,errSeen={};function showErr(e,where){try{const m=(e&&(e.message||e))+'';const st=((e&&e.stack)||'').split('\n').slice(0,3).join(' | ');const k=m+st;if(errSeen[k])return;errSeen[k]=1;
  if(!errBox){errBox=document.createElement('div');errBox.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:rgba(160,20,20,.92);color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;max-height:40vh;overflow:auto;white-space:pre-wrap;word-break:break-all';errBox.onclick=()=>{errBox.remove();errBox=null;errSeen={}};document.body.appendChild(errBox)}
  errBox.textContent+='【错误·'+(where||'')+'】'+m+'\n'+st+'\n'+'(位置:'+(inside?inside.name:'室外')+' 时间:'+(typeof mins!=='undefined'?Math.floor(mins/60)+':'+String(mins%60|0).padStart(2,'0'):'?')+') 点一下关闭\n\n'}catch(_){}}
@@ -235,6 +239,7 @@ const nkey=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 }
 const ADJ=NODES.map((_,i)=>EDGES.flatMap(([a,b])=>a===i?[b]:b===i?[a]:[]));
 const houses=[["面包店",700,1080],["咖啡馆",2160,1020],["书店",2140,440],["花店",700,420],["画室",960,60],["警察局",1880,60],["旅馆",820,1380],["钟表店",2080,160],["乐器行",760,140],["杂货店",2340,600],["裁缝铺",1180,2680],["小剧院",2040,2100],["宠物店",1000,2180],["银行",1620,1900],["黑市",2740,2640],["武器店",2400,2040],["蓝窗公寓",400,1220],["公寓小屋",2000,1820],["河畔小屋",500,560],["小别墅",800,2160],["玫瑰花园屋",300,560],["绿荫别院",600,2140],["草地农舍",100,560],["黑帮别墅",3378,700],["图书馆",1280,1330]].map(([name,x,y])=>({name,x,y,w:165,h:170}));
+// ═══ 01-shops-gangbase.js ═══ 函数: vgRing zonePath gxSpawn gxTargets gxDispatch gxHome gxEvent gxUnstick gxFoe gxThink gxCop gxTick drawGangBase pbSync …共24个
 /* ===== 大型商店：宠物店 / 花店 有更大的店面和多个房间 ===== */
 const SZ={'警察局':{w:640,h:480},'宠物店':{w:640,h:480},'花店':{w:600,h:460},'修车厂':{w:560,h:440},'健身房':{w:1060,h:720},'武器店':{w:640,h:480}};
 const RW=()=>inside&&SZ[inside.name]?SZ[inside.name].w:360,RH=()=>inside&&SZ[inside.name]?SZ[inside.name].h:320;
@@ -545,7 +550,8 @@ Object.assign(ITEMS,{board:{n:'任务板',type:'furn',max:3,price:80,pack:1},dag
 Object.assign(ITEMS,{table:{n:'餐桌',type:'furn',max:9,price:55,pack:1},rug:{n:'地毯',type:'furn',max:9,price:35,pack:1},curtain:{n:'窗帘',type:'furn',max:9,price:30,pack:1},vase:{n:'花瓶',type:'furn',max:9,price:18,pack:1},shelf:{n:'书架',type:'furn',max:9,price:45,pack:1}});
 SHOPS['家具店']=['board','table','rug','curtain','vase','shelf','sofa','bed','lamp','art','plant'];
 SHOPS['武器店'].push('dagger','katana','mine','gascan','rpg','rocket');SHOPS['黑市'].push('rpg','rocket','mine');
-
+// ═══ 02-fitness-boxing.js ═══ 函数: loadFit nutInfo atkMul maxHp spdMul staMul foodTick eatFood startWork endWork workoutTick gymActs drawWorkout igniteOil …共26个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: witchThink→29-underground.js
 // ===== 饮食、营养与体能 =====
 const FOODS={
  bread:{n:'面包',p:4,c:28,f:2,price:6},
@@ -629,7 +635,7 @@ function drawWorkout(){if(!workout)return;const w=workout,p=Math.min(1,w.t/w.dur
 const SOUV={badge:{n:'警徽纪念章',v:90},coin:{n:'贫民窟旧金币',v:60},wand:{n:'旧羽毛笔',v:220},tooth:{n:'恐龙牙化石',v:200},cork:{n:'镀金酒塞',v:120},bunny:{n:'石兔子耳坠',v:150},medal:{n:'街头老大奖牌',v:260},bar:{n:'纪念金条',v:300},crystal:{n:'洞穴蓝水晶',v:180},watch:{n:'矿工的旧怀表',v:160},bell:{n:'镀金小铃',v:140},flag:{n:'兄弟会旗',v:240}};
 for(const k in SOUV)ITEMS['s_'+k]={n:SOUV[k].n,type:'goods',max:5};
 const EGGS=[{id:'cork',s:0,dx:-40,dy:28},{id:'bunny',s:1,dx:0,dy:34},{id:'coin',s:4,dx:44,dy:30}];
-const FISH={carp:['鲤鱼',25],bass:['鲈鱼',40],trout:['鳟鱼',55],gold:['金鳞鱼',160]};
+const FISH={crucian:['鲫鱼',12],carp:['鲤鱼',25],bass:['鲈鱼',40],catfish:['鲶鱼',48],trout:['鳟鱼',60],eel:['鳗鱼',95],gold:['金鳞鱼',180]};
 Object.assign(ITEMS,{rod:{n:'鱼竿',type:'rod',price:40}});
 for(const k in FISH){ITEMS[k]={n:FISH[k][0],type:'crop',max:20};CROPS[k]={n:FISH[k][0],sell:FISH[k][1],days:1,col:'#c96'}}
 SHOPS['杂货店'].push('rod','spray');ITEMS.molotov={n:'燃烧瓶',type:'throw',max:9,price:35,pack:1};SHOPS['黑市'].push('molotov');SHOPS['武器店'].push('molotov');
@@ -764,6 +770,8 @@ KIND.bro={hp:6,spd:140,col:'#8a4a2a',r:12};
 const N8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 let ic=[],icT=0,corpses=[];
 let hf=0,hr=[],civStash=null,stairCd=0,doorCd=0,doorNoteT=-99,inDx=0,inDy=0;
+// ═══ 03-home-npc-ai.js ═══ 函数: mkF drawHFx drawSleeper wlos homeInit homeAlarm wakeUp sleepStage homeUpdate mulb hstr stashOf hideNear searchSpot …共62个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: homeActs→30-witch-bank-patch.js
 /* ===== 民宅户型（多种格局）· 家具全部实心 ===== */
 const HPASS={rug:1,stairs:1};
 function mkF(walls,rooms,fx){const W=[],D=[];
@@ -1135,7 +1143,8 @@ let copHeat=0;
 // 击毙警察累积“警情值”：每 3 名升 1 星（特警算 2、坦克算 3），约每 30 秒自然消退 1 点，所以只有短时间连续杀才会升级
 function copKilled(w=1){if(t<noCopT)return;copHeat+=w;const k=Math.min(MAXS,2+Math.floor(copHeat/3));if(k>stars){stars=k;calm=0;starUpT=t;note('击毙的警察太多了，通缉升到 '+k+' 星！',4)}}
 let starUpT=-99;function wanted(n){if(t<noCopT)return;if(n>stars){if(stars>0&&t-starUpT<8)n=stars;else{starUpT=t;note('你被通缉了！快逃或躲进屋里')}}stars=Math.min(MAXS,Math.max(stars,n));calm=0}
-
+// ═══ 04-bins-doors-library.js ═══ 函数: initBins binHurt breakBin pickBin dropBin binTick drawBinAt drawBinDeb doorRule closedMsg autoLeave autoDoor openLibShelf openBook …共20个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: binTick→28-moon-weed-carts.js autoLeave→27-supermarket.js
 /* ===== 垃圾桶：实体 · 推动 · 拿起放下 · 重量 · 碎片 ===== */
 let bins=[],binDeb=[],binResp=[],binCarry=null,binDrag=1,binLast=null;
 const BIN_R=11,LIDS=['#e8c93a','#4f9a55','#e9e9e4'];
@@ -1328,7 +1337,8 @@ function drawLibrary(){const W=LIBW,H=LIBH;
  for(const [x,y] of LIB_LAMPS){box(x-1.5,y-10,3,34,'#3a3a3a');box(x-6,y+22,12,3,'#3a3a3a');poly('#f3d27a',[[x-9,y-8],[x+9,y-8],[x+6,y-20],[x-6,y-20]])}
  for(const [x,y] of LIB_LAMPS)glow(x,y-4,70,.30);for(const [x,y,w] of LIB_TABLES)glow(x+w/2,y+8,70,.22);glow(LIB_DESK[0]+60,LIB_DESK[1],60,.22)}
 function drawLibFront(h){const cx=h.x+h.w/2;box(cx-62,h.y+128,9,42,'#efe8d8');box(cx+53,h.y+128,9,42,'#efe8d8');box(cx-65,h.y+126,15,4,'#d9cfb6');box(cx+50,h.y+126,15,4,'#d9cfb6');box(cx-30,h.y+167,60,4,'#cfc7b4');box(cx-24,h.y+171,48,3,'#bdb49e');text('📖',cx,h.y+127,13,'#fff')}
-
+// ═══ 05-corpses-reactions.js ═══ 函数: mkLoot addCorpse drawCorpse searchCorpse reactOne scare callCops corpseTick damage hurtMe burstStep copCool shoot melee …共30个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: searchCorpse→30-witch-bank-patch.js damage→30-witch-bank-patch.js hurtMe→29-underground.js use→23-boxing-gym-flower.js/30-witch-bank-patch.js
 /* ===== 尸体 · 搜身 · 路人反应 ===== */
 const CORPSE_T=30,CORPSE_MAX=12;
 function mkLoot(k){const R=Math.random,rn=(a,b)=>a+(R()*(b-a+1)|0),it=[];let coins=0;
@@ -1484,7 +1494,8 @@ function use(){if(paused||me.riding)return;if(me.car){note('开车时不能用�
  else if(w.type==='ammo')note('子弹会在开枪时自动使用');
  else if(w.type==='trap')placeTrap(id);
  else if(w.type==='furn'){if(!inside||!owned.includes(inside.name))note('家具只能放在自己的房子里');else{take(id);(furn[key()]||=[]).push({id,x:Math.round(me.x),y:Math.round(me.y),r:rotNow});save()}}
- else if(w.type==='seed'&&w.crop==='moon'&&!(inside&&owned.includes(inside.name)&&!yard))note('月影草见不得光，只能关起门种在自己屋里',3);
+ else if(w.type==='seed'&&w.crop==='moon'&&!(inside&&owned.includes(inside.name)))note('月影草只能种在自己家里：屋里要放大花盆，后花园露天也行但风险大',3)
+  else if(w.type==='seed'&&w.crop==='moon'&&!yard&&!moonPotFree())note('屋里只能种在大花盆里：先去杂货店买一个，摆在附近（一个花盆一株）',4);
   else if(w.type==='seed'){const fs=!inside?farmSlot(me):null,list=fs?(plants.farm||(plants.farm=[])):inside&&owned.includes(inside.name)?(plants[key()]||=[]):null;
   if(!list)note('种子要种在自己家、后花园，或橡木村的农地里');else if(fs?list.some(p=>Math.abs(p.x-fs.x)<5&&Math.abs(p.y-fs.y)<5):(list.length>=(yard?60:12)||list.some(p=>dist(p,me)<(yard?18:30))))note(fs?'这一格已经有作物了，换一格':list.length>=(yard?60:12)?'花园已经种满了，先收获或清理一些':'这里太挤了，换个位置');
   else{const crowd=yard&&!fs?list.filter(p=>p.g!==0&&dist(p,me)<GERM_R).length:0;take(id);list.push({c:w.crop,x:fs?fs.x:Math.round(me.x),y:fs?fs.y:Math.round(me.y),born:day+mins/1440});if(w.crop==='moon')moonPlanted(list[list.length-1]);note('种下了'+CROPS[w.crop].n+'，'+Math.ceil(CROPS[w.crop].days)+' 天后收成'+(crowd>=3?'。这一带种得有点密，不一定每粒都能发芽':''));save()}}
@@ -1500,6 +1511,8 @@ function punchWindow(){for(const h of houses){if(!h.home)continue;for(const i of
   h.bw=h.bw||{};h.bw[i]=day;me.noisy=true;sfx('glass');shake=Math.max(shake||0,.15);if(copSees(320))wanted(Math.max(1,stars));
   note('哗啦！玻璃碎了，里面的人可能被吵醒。现在可以爬进窗户',4);return true}}return false}
 let bkZone=0;
+// ═══ 06-bank-heist.js ═══ 函数: bankStep drawBankDoor ramBank nearDoor doorSpot bankOpen bankCalm bkAlert bkCalm enter leave sleep births newPet …共26个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: bankCalm→30-witch-bank-patch.js enter→27-supermarket.js openLog→28-moon-weed-carts.js
 function bankStep(dt){const h=BANK();if(!h)return;if(inside&&inside.name==='银行'&&!vault){const z=me.y>570?1:me.y>432?2:me.y>252?3:4;if(z!==bkZone){bkZone=z;note(['','进入零权限区：公共大厅','进入低权限区：柜台与半隔离区','进入中权限区：后勤与行政区','进入最高权限区：金库核心区'][z],3.5)}}else if(!inside)bkZone=0;const dx=Math.abs(me.x-(h.x+h.w/2)),dy=me.y-(h.y+h.h),near=!inside&&!me.riding&&dx<70&&dy>-10&&dy<80&&bankOpen();bankDoor+=((near?1:0)-bankDoor)*Math.min(1,dt*6);
  if(!inside&&!me.car&&!me.riding&&inDy<-.5&&dx<30&&dy>-10&&dy<34&&bankOpen()){const w=ITEMS[toolId()];if(w.type==='gun'||(w.type==='melee'&&toolId()!=='fist')){enter(h)}}}
 function drawBankDoor(){const h=BANK();if(!h||inside)return;const cx=h.x+h.w/2,by=h.y+h.h;box(cx-28,by-38,56,38,'#3b3f46');box(cx-26,by-35,52,35,'#232327');
@@ -1571,7 +1584,7 @@ function talk(name){const o=OWNERS[name],m=o.q;
  const b=$('panel').querySelector('[data-q1]');if(b)b.onclick=()=>{
   if(b.dataset.q1==='take'){quests[name]=0;closePanel();note('接下任务：'+m.text,4)}
   else{if(m.type==='bring')for(let i=0;i<m.n;i++)take(m.item);delete quests[name];done[name]=day;coins+=m.reward;name==='黑市'?repAdd(-2,8):repAdd(2,0);friend[name]=(friend[name]||0)+1;closePanel();note(o.who+'很高兴。金币 +'+m.reward,4)}}}
-function lunaStatus(){return luna.follow?'和你在一起':planNow()==='home'?'在休息':'在'+PLACE_NAME[planNow()]+DOING[planNow()]}
+
 function openLog(){const list=Object.keys(quests).filter(k=>OWNERS[k]);
  openPanel('任务','<p>'+dateText()+' '+clock()+'</p>'+(luna.task?'<div class="row"><span><b>露娜</b>：'+taskText(luna.task)+'</span><b>'+(taskReady()?'去告诉她':'进行中')+'</b></div>':'')+(gang.job?'<div class="row"><span><b>黑帮</b>：'+gang.job.text+'</span><b>'+(gang.job.ok?'回黑市交差':'进行中')+'</b></div>':'')+
  (list.length?list.map(n=>{const m=OWNERS[n].q;return'<div class="row"><span><b>'+OWNERS[n].who+'</b>：'+m.text+(m.type==='beat'?'（'+quests[n]+'／'+m.n+'）':'')+'</span><b>'+(ready(n)?'可交':'进行中')+'</b></div>'}).join(''):'<p>还没有店铺任务。打开地图找老板聊聊。</p>'))}
@@ -1657,6 +1670,7 @@ function heist(m,keep){const n=inside.name;repAdd(-40,25);robbed[n]=day;stars=Ma
  for(const q of bg)ic.push({x:q.x,y:q.y,fl:0,hp:6,max:6,cool:.8,r:12,role:ic.length%2?'shooter':'rusher'});bg=[];
  for(const c of bkp.filter(p=>p.k==='警察'&&p.st!=='dead'))ic.push({x:c.x,y:c.y,fl:0,hp:KIND.cop.hp,max:KIND.cop.hp,cool:1.5,r:12,role:'shooter'});bkp=bkp.filter(p=>p.k!=='警察');
  syncDoors();shake=.4;sfx('glass');note('警报响了！所有门都锁死了，门卡在店员身上。',4);save()}
+// ═══ 07-vault-pickup.js ═══ 函数: heistTick drawVault exitHeist pickUp dropBags pickWorld drawWBags vaultActs
 function heistTick(dt){const h=hs;calm=0;syncDoors();const w=ITEMS[toolId()],armed=w.type==='gun'||(w.type==='melee'&&toolId()!=='fist');
  for(const b of bags){if(b.t>0){b.t+=dt*3.5;if(b.t>=1){b.dead=1;me.bags=(me.bags||0)+1;me.bagV=(me.bagV||0)+b.v;note('钱袋 '+me.bags,2)}continue}
   b.d+=dt*1.8}
@@ -1775,6 +1789,8 @@ for(const [name,x0,y0] of [['烤鸡店',2600,600],['素食餐厅',400,1400],['�
  if(bad2()){const off=[];for(let dx=-1400;dx<=1400;dx+=40)for(let dy=-1400;dy<=1400;dy+=40)off.push([dx,dy]);off.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
   for(const [dx,dy] of off){h.x=x0+dx;h.y=y0+dy;if(!bad2())break}}
  houses.push(h)}
+// ═══ 08-east-shops-cars.js ═══ 函数: enterEdge place newCar initSidewalkCars initSW gate occTick crash driveCar stepCars carInsideHits inKbTick carKb kbStep …共26个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: context→30-witch-bank-patch.js
 /* ===== 东巴黎连锁分店：同名店铺、各自定价，可以货比三家 ===== */
 const BPM=()=>inside&&inside.pm||1;
 const brOpen=h=>{const [a,b]=OWNERS[h.name].open,x=hour();return x>=a&&x<b};
@@ -1845,6 +1861,8 @@ const brOpen=h=>{const [a,b]=OWNERS[h.name].open,x=hour();return x>=a&&x<b};
     if(!bad&&w1<p0[hi]-1&&keys.every((a,i)=>p1[i]<=Math.max(p0[i],.5,w1)+.5)&&(!best||w1<best.w1))best={w1,mv,dy}}
    if(best){for(const [a,nx] of best.mv){a.x=nx;if(!moved.includes(a))moved.push(a)}h.y+=best.dy}}}
  for(const h of [...moved,...movedCots])for(let i=trees.length-1;i>=0;i--){const o=trees[i],m=(o.r||16)*.6+4;if(o.x>h.x-m&&o.x<h.x+h.w+m&&o.y>h.y-m&&o.y<h.y+h.h+m)trees.splice(i,1)}}
+/* 家具店上移，门口离开水面，两侧不压人行道 */
+{const h=houses.find(h=>h.name==='家具店');if(h){h.x=2604;h.y=1308;for(let i=trees.length-1;i>=0;i--){const o=trees[i];if(o.x>h.x-14&&o.x<h.x+h.w+14&&o.y>h.y-14&&o.y<h.y+h.h+55)trees.splice(i,1)}}}
 /* ===== 东巴黎空地上新增 7 间民宅（每间 1~2 户人家；位置是实测过的空地，放之前再检查一次） ===== */
 {const ov=(a,b,m)=>a.x<b.x+b.w+m&&a.x+a.w>b.x-m&&a.y<b.y+b.h+m&&a.y+a.h>b.y-m;
  const NEWH=[['玛莱民宅',3220,240,1,['钟表匠的遗孀伊莲','学徒雷奥']],['孚日民宅',3520,240,3,['画框匠一家','退休邮差保罗']],
@@ -2003,6 +2021,8 @@ function driveMe0(dx,dy,m,dt){const c2=me.car,k=carSpec(c2);let v=c2.v;
  c2.v=v;me.dir=c2.ang;me.moving=Math.abs(v)>60;
  if(blocked(me.x,me.y,12))unstick()}
 function context(){const o=context0();if(inside&&inside.name==='修车厂'&&!me.car&&gcar&&dist(me,gcar)<64)o.push(['上车',garageBoard]);if(inside&&inside.name==='银行'&&!me.car){const bs=bankSteal();o.push(...(vault?bs.filter(a=>!(a[0]==='放下'||a[0]==='拿起'||a[0]==='ATM 提款机'||a[0]==='取号机'||/^中控台/.test(a[0]))):bs))}return o}
+// ═══ 09-interact-context.js ═══ 函数: context0 allActs interact wizardTalk openBoard dealerStock openGarage openBank openPetShop openPanel closePanel openBag assign discardItem …共20个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: allActs→27-supermarket.js/28-moon-weed-carts.js/29-underground.js/30-witch-bank-patch.js openGarage→24-garage-cars.js
 function context0(){const out=[];
  if(me.riding)return bus.stop>0?[['下车',()=>{me.riding=false;me.x=bus.x+70;me.y=bus.y+70;if(blocked(me.x,me.y,12))unstick();note('下车了')}]]:[];
  if(inside&&inside.home)return homeActs(out);
@@ -2136,9 +2156,9 @@ function openBag(){pruneQuick();const used=bag.filter(Boolean).length;
  openPanel('背包',
   '<p>上面是工具列：把物品拖上去（或先点物品，再点工具列的格子），放进工具列的物品就不会在下面重复出现。点工具列的格子可放回背包。</p><div class="grid">'+
   quick.map((id,i)=>'<div class="cell q" data-q="'+i+'">'+(id?qlabel(id):'空')+'</div>').join('')+'</div>'+
-  '<div class="cell trash" data-trash>🗑 丢弃：把物品拖到这里</div>'+
   '<p>物品（'+used+'/'+bag.length+' 格，含工具列）· 金币 '+coins+'</p><div class="grid">'+
-  bag.map((s,i)=>s&&quick.includes(s.id)?'':'<div class="cell'+(s&&i===selI?' sel':'')+'" data-b="'+i+'">'+label(s)+'</div>').join('')+'</div>')}
+  bag.map((s,i)=>s&&quick.includes(s.id)?'':'<div class="cell'+(s&&i===selI?' sel':'')+'" data-b="'+i+'">'+label(s)+'</div>').join('')+'</div>'+
+  '<div class="cell trash" data-trash>🗑 丢弃：把物品拖到这里</div>')}
 function assign(i,id){const old=quick.indexOf(id);if(old>=0)quick[old]=quick[i];quick[i]=id;sel=null;selI=null;openBag()}
 function discardItem(id,slot){
  if(id==='fist'){note('拳头丢不掉',2);sel=null;selI=null;openBag();return}
@@ -2180,8 +2200,8 @@ function openStore(){const cells=(list,k)=>'<div class="grid">'+list.map((s,i)=>
 const filled=()=>quick.map((id,i)=>id&&count(id)?i:-1).filter(i=>i>=0);
 let wacts=[],wsel=0,corpseCarry=null,corpseHintT=-99;
 const wlist=()=>filled().map(i=>({i,n:ITEMS[quick[i]].n})).concat(wacts.map(a=>({a,n:a[0]})));
-function nearBin(){return bins.find(b=>!b.held&&dist(b,me)<70)}
-function nearBush(){return bushes.find(b=>dist(b,me)<b.r+14)}
+
+
 const carMine=c=>!c.traffic&&!c.police;
 const carRear=c=>{const l=(CARS[c.type]||CARS.sedan).l/2+14,a=c.ang||0;return{x:c.x-Math.cos(a)*l,y:c.y-Math.sin(a)*l}};
 const carAtRear=()=>cars.find(c=>carMine(c)&&dist(carRear(c),me)<48);
@@ -2192,6 +2212,8 @@ function pickC(c){corpseCarry=c;c.carried=true;c.hidden=false;c.in=null;note('�
 function dropC(){const c=corpseCarry;if(!c)return;corpseCarry=null;c.carried=false;
  if(inside){c.in=inside;c.ix=me.x;c.iy=me.y;c.yard=yard;c.fl=inside.home?hf:0;c.hidden=false;c.t=Math.min(c.t,CORPSE_T-12);c.x=inside.x+inside.w/2;c.y=inside.y+inside.h+22;note('把尸体放在了屋里',1.5);return}
  c.x=me.x+Math.cos(me.dir)*22;c.y=me.y+Math.sin(me.dir)*22;note('放下了尸体',1.5)}
+// ═══ 10-ui-panels-bag.js ═══ 函数: corpseAlarm indoorCorpseTick drawIndoorCorpses stashBags corpseActs drawWheel openWheel closeWheel aimTick endTool cycle bark go looseDog …共20个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: drawIndoorCorpses→27-supermarket.js
 /* 屋里：扛着尸体进门，有人在就会被发现并报警；自己的家或没人在就没事 */
 function corpseAlarm(){if(!inside||!corpseCarry)return;if(inside.home){if(inside.alarmed)return;homeAlarm();stars=Math.max(stars,3);note('他们看到你扛着尸体，吓得报警了，快逃！',4);return}
  if(inside.cAlarm)return;inside.cAlarm=1;stars=Math.max(stars,3);me.enterSeen=true;icT=2.5;calm=0;note('里面的人看到你扛着尸体，尖叫着报警了，快逃！',4)}
@@ -2200,16 +2222,8 @@ function indoorCorpseTick(){if(!inside||!corpseCarry||me.car||owned.includes(ins
  const o=OWNERS[inside.bk||inside.name],occ=o?(ownerState(inside.bk||inside.name)==='shop'||SHOPIN.some(e=>e.h===inside)):true;if(occ)corpseAlarm()}
 function drawIndoorCorpses(){if(inside&&inside.name==='银行')for(const p of bkp)if(p.st==='dead'&&!p.cp){p.cp=1;bkpCorpse(p)}if(corpseCarry&&inside)drawCorpse(Object.assign({},corpseCarry,{x:me.x,y:me.y-6,in:null,hidden:false}));for(const c of corpses)if(c.in===inside&&c.t>0&&!!c.yard===!!yard&&(c.fl||0)===(inside.home?hf:0))drawCorpse(Object.assign({},c,{x:c.ix,y:c.iy,in:null}))}
 function stashBags(){const v=me.bagV||0,n=me.bags||0;if(!n)return;coins+=v;loot+=v;me.bags=0;me.bagV=0;note('把 '+n+' 袋钱放进了储物箱，+'+v+' 金币',4);save()}
-function popMenu(as){const old=document.getElementById('cmenu');if(old)old.remove();if(!as.length){note('附近没有储物箱',2);return}
- const d=document.createElement('div');d.id='cmenu';d.style.cssText='position:fixed;right:16px;bottom:150px;z-index:20;display:flex;flex-direction:column;gap:6px;min-width:120px';
- const close=()=>{d.remove();document.removeEventListener('pointerdown',away,true)};const away=e=>{if(!d.contains(e.target))close()};
- as.forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.style.cssText='background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:10px;font-weight:700;font-size:1rem';b.onclick=()=>{close();if(!paused)a[1]()};d.appendChild(b)});
- document.body.appendChild(d);setTimeout(()=>document.addEventListener('pointerdown',away,true),50)}
-function corpseMenu(){const old=document.getElementById('cmenu');if(old)old.remove();const as=corpseActs();if(!as.length)return;
- const d=document.createElement('div');d.id='cmenu';d.style.cssText='position:fixed;right:16px;bottom:150px;z-index:20;display:flex;flex-direction:column;gap:6px;min-width:120px';
- const close=()=>{d.remove();document.removeEventListener('pointerdown',away,true)};const away=e=>{if(!d.contains(e.target))close()};
- as.forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.style.cssText='background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:10px;font-weight:700;font-size:1rem';b.onclick=()=>{close();if(!paused)a[1]()};d.appendChild(b)});
- document.body.appendChild(d);setTimeout(()=>document.addEventListener('pointerdown',away,true),50)}
+
+
 function corpseActs(){if(me.car||me.riding)return[];
  if(!inside){const k=carAtRear();if(k){const t=trunkOf(k);if(corpseCarry)return[['放进后车厢',()=>trunkIn(k)],['放下',dropC]];if(t)return[['从后车厢搬出尸体',()=>trunkOut(k)]]}}
  if(inside){if(corpseCarry)return[['放下',dropC]];const c=corpses.find(o=>o.in===inside&&o.t>0&&!!o.yard===!!yard&&(o.fl||0)===(inside.home?hf:0)&&dist({x:o.ix,y:o.iy},me)<50);if(!c)return[];const a=[['搬起',()=>pickC(c)]];if(!c.searches)a.unshift(['搜身',()=>searchCorpse(c)]);return a}
@@ -2306,6 +2320,7 @@ function lunaNewDay(){const r=rnd((day+1)*7919+13);r();r();
  luna.plan=[[wake,wake+3,luna.mood==='blue'?'books':'cafe'],[wake+3,wake+7,pick()],[wake+7,wake+11,r()<.3?far[r()*3|0]:pick()],[wake+11,wake+14,luna.mood==='grumpy'?'slum':pick()]]}
 const planNow=()=>(luna.plan.find(([a,b])=>hour()>=a&&hour()<b)||[0,0,'home'])[2];
 const lunaAtHome=()=>luna.live&&!luna.follow&&planNow()==='home';
+// ═══ 11-luna.js ═══ 函数: lunaHere lunaUpdate lunaSaw say2 addBubble allowed doAction offline chatHead send lunaChat invite dateScene lunaMenu …共18个
 function lunaHere(){if(me.car)return null;
  if(inside){if(luna.follow)return{x:Math.max(30,Math.min(330,me.x-36)),y:Math.max(70,Math.min(295,me.y+6))};
   if(!luna.live&&luna.met&&!luna.follow&&planNow()==='home'&&inside.name==='画室'&&!yard)return{x:240,y:210};
@@ -2505,6 +2520,8 @@ function openDateWheel(){const old=$('dwheel');if(old)old.remove();try{document.
  list.addEventListener('pointerup',up);list.addEventListener('pointercancel',()=>{drag=null});
  el.addEventListener('pointerdown',e=>{if(e.target===el)close()});
  go.onclick=confirm;el.querySelector('[data-no]').onclick=close;render()}
+// ═══ 12-gang-board.js ═══ 函数: newGang checkInvite market underActs openUnder gangBoard claimGang openGang gangDoor villaEnter tour openBoss openBanquet endBanquet …共38个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: underActs→28-moon-weed-carts.js openUnder→28-moon-weed-carts.js gangDoor→28-moon-weed-carts.js openBoss→28-moon-weed-carts.js icUpdate→29-underground.js/30-witch-bank-patch.js inCorpse→27-supermarket.js
 function newGang(){return{fav:0,done:0,job:null,jday:-1,jn:0,invited:false,party:-1,debt:0,iday:-1,seen:{},gift:false}}
 let gang=newGang();
 const houseLabel=h=>h.name==='画室'&&!luna.live?'画室（露娜的家）':h.name===VILLA&&!gang.invited?'私人宅邸':h.name==='黑市'&&!known.market?'旧仓库':h.name;
@@ -2553,14 +2570,7 @@ function gangDoor(h,out){const j=gang.job;if(!j||j.ok||j.to!==h.name)return;
  if(j.type==='ship'&&count('parcel'))out.push(['交货',()=>{take('parcel');j.ok=1;note('货交出去了，回黑市找汤姆交差',4);if(copSees(240)){wanted(1);note('交货时被巡逻的警察看见了！快跑',4)}}]);
  else if(j.type==='dun')out.push(['收保护费',()=>{j.ok=1;friend[h.name]=0;robbed[h.name]=day;repAdd(-3,0,1);note('对方不情愿地递来信封。回黑市交差',4)}])}
 function villaEnter(){if(luna.met&&luna.follow){feel(-5,18);lsay('你到底在跟什么人混？',4);remember('你带她去了黑帮别墅')}}
-function villaActs(out){
- if(me.y>240&&Math.abs(me.x-180)<60)out.push(['出门',leave]);
- if(dist(me,{x:180,y:128})<50)out.push(['拜见维托',openBoss]);
- if(dist(me,{x:210,y:250})<46)out.push([gang.party===day?'宴会已散':'入席应酬',()=>gang.party===day?note('今晚的宴会已经散了，明天再来',4):openBanquet(0,0)]);
- if(dist(me,{x:70,y:250})<46)out.push(['上赌桌',()=>bjShow()]);
- if(dist(me,{x:55,y:195})<46)out.push(['参观酒窖',()=>tour('cellar')]);
- if(dist(me,{x:300,y:200})<46)out.push(['参观收藏室',()=>tour('gallery')]);
- return out}
+
 function tour(k){const T={cellar:['酒窖','满墙的橡木桶，标签上的年份旧得离谱。保镖低声说：“最里面那桶，别碰。”'],gallery:['收藏室','墙上挂着几幅你在报纸上见过的画——报道说它们三年前就失窃了。你决定不多问。']},first=!gang.seen[k];
  if(first){gang.seen[k]=1;gang.fav++;repAdd(0,1)}
  openPanel(T[k][0],'<p>'+T[k][1]+'</p>'+(first?'<p>大佬的人都看在眼里，你被当成了“自己人”。大佬好感 +1，街头声望 +1。</p>':''));save()}
@@ -2663,6 +2673,8 @@ function custHit(e,d){const n=e.n;if(n.hp===undefined)n.hp=3;n.hp-=d;e.hitT=t;e.
   stars=Math.min(MAXS,Math.max(stars+1,2));me.enterSeen=true;icT=Math.min(icT>0?icT:6,6);calm=0;note(own?(OWNERS[inside.bk||inside.name].who+'尖叫着报警了！警察马上就到'):'有人倒下了……外面的人报警了！',4)}
  else if(own&&!inside.cAlarm2){inside.cAlarm2=1;stars=Math.max(stars,1);me.enterSeen=true;icT=Math.min(icT>0?icT:9,9);note(OWNERS[inside.bk||inside.name].who+'：住手！我要报警了！',3)}}
 function custMelee(w){for(const e of [...SHOPIN]){if(e.h!==inside||!mfOk(e))continue;const p={x:e.px,y:e.py},a=Math.atan2(p.y-me.y,p.x-me.x);if(dist(me,p)<12+w.range&&Math.cos(a-me.dir)>.2)custHit(e,w.dmg*(typeof atkMul==='function'?atkMul():1))}}
+// ═══ 13-police-npc.js ═══ 函数: polInit polTurn polTick polDraw polTargets polAssault polMelee polShot icHit ngrid npath wwalk heliHit heliStep …共42个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: icHit→23-boxing-gym-flower.js/30-witch-bank-patch.js update→29-underground.js/30-witch-bank-patch.js
 /* ===== 警察局：警员会在局里到处走，拘留室里关着路人；动手＝袭警，警员立刻变成室内警察开打 ===== */
 const POLS=[];let POLIN=-1,polRespT=0;
 const POLCELL=[[296,346],[352,404],[410,466]],POLSAY=['放我出去！','我是冤枉的……','警官，给口水吧。','看什么看？','我什么都没干！','再关一晚我就疯了。'];
@@ -3004,14 +3016,22 @@ function update(dt){try{slowTick();if(!paused)pruneQuick()}catch(e){}armyTick(dt
  const tl=w.n+(w.type==='gun'?'<br>'+count(w.ammo)+' 发':w.max?'<br>×'+count(toolId()):'');if(tool.innerHTML!==tl)tool.innerHTML=tl;
  updateActs();
  msgRender()}
+// ═══ 14-update-actions.js ═══ 函数: actDraw updateActs actOpen actEnd setMini msgRender msgPlace view box dot text poly drawSpray line …共16个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: updateActs→30-witch-bank-patch.js
 /* ===== 统一动作键：附近能做的事都收在这一个按钮里 =====
    轻点＝做第一项；长按（或上滑）弹出选单，手指滑到哪项、松手就做哪项 */
 const actBox=$('acts'),actBtn=document.createElement('button'),actWh=document.createElement('div');
 actBtn.id='actBtn';actWh.id='actWh';actBox.append(actWh,actBtn);actBox.hidden=true;
 let asel=0,ast=null,aLabel='';const ASTEP=40;
+const AVIS=5;
 function actDraw(){const n=acts.length,open=!!(ast&&ast.open);actWh.replaceChildren();actWh.hidden=!open;actBtn.classList.toggle('open',open);
- if(open)acts.forEach((a,j)=>{const d=document.createElement('div');d.textContent=a[0];if(j===asel)d.className='on';actWh.appendChild(d)});
- const a=acts[open?Math.min(asel,n-1):0];actBtn.textContent=a?a[0]:'';
+ if(open){const cur=Math.min(asel,n-1),st=Math.max(0,Math.min(n-AVIS,cur-2)),en=Math.min(n,st+AVIS);
+  const more=(t)=>{const d=document.createElement('div');d.className='more';d.textContent=t;actWh.appendChild(d)};
+  if(st>0)more('▼ 还有 '+st+' 项');
+  for(let j=st;j<en;j++){const d=document.createElement('div');d.textContent=acts[j][0];if(j===asel)d.className='on';actWh.appendChild(d)}
+  if(en<n)more('▲ 还有 '+(n-en)+' 项')}
+ const a=acts[open?Math.min(asel,n-1):0];actBtn.textContent='';
+ if(a){const l=document.createElement('span');l.className='l';l.textContent=a[0];actBtn.title=a[0];actBtn.appendChild(l)}
  if(a&&n>1&&!open){const sm=document.createElement('small');sm.textContent='长按选择 · 共'+n+'项';actBtn.appendChild(sm)}}
 function updateActs(){acts=wheel&&wheel.open?[]:allActs();const k=acts.map(a=>a[0]).join('|');
  if(k!==actKey){actKey=k;if(ast&&ast.open&&aLabel){const i=acts.findIndex(a=>a[0]===aLabel);asel=i<0?0:i}else asel=0;
@@ -3103,6 +3123,8 @@ function paveTex(){if(PAVE)return PAVE;const S=144,cv=document.createElement('ca
 const ROADS=EDGES.map(([a,b])=>[NODES[a],NODES[b]]);
 const isNar=([a,b])=>NARROWK.has(nkey(a,b));
 const ROADS_W=EDGES.filter(e=>!isNar(e)).map(([a,b])=>[NODES[a],NODES[b]]),ROADS_N=EDGES.filter(isNar).map(([a,b])=>[NODES[a],NODES[b]]);
+// ═══ 15-draw-buildings.js ═══ 函数: drawEiffel drawNightGlow drawHouse drawGarageBldg drawGarageDoorHint drawNotreDame drawIsland drawParks drawBlock drawWorld drawDepthMerged drawDepthItem drawVillageGround drawCot …共27个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: drawWorld→29-underground.js drawStatue→29-underground.js
 function drawEiffel(){const ng=sky().night||0,cx=1500,by=930,IR='#5e4b3b',IL='#8a7058',ID='#3b2f26',GR='#d8cba8';
  const PT=[[930,70],[895,63],[850,54],[800,44],[750,34],[700,26],[650,19],[600,12],[570,7],[545,3]];
  const W=y=>{for(let i=0;i<PT.length-1;i++){const [a,wa]=PT[i],[b,wb]=PT[i+1];if(y<=a&&y>=b)return wa+(wb-wa)*(a-y)/(a-b)}return 3};
@@ -3386,6 +3408,7 @@ const CITY_D=[
  {n:'喷泉广场区',d:14,gap:150,sp:[.5,.5,0],col:[.3,.4,.2,.1],test:(x,y)=>x>1300&&x<2150&&y>2050&&y<3050},
  {n:'东南区',d:16,gap:140,sp:[.7,.3,0],col:[.2,.5,.25,.05],test:(x,y)=>x>=2150&&y>=2000},
  {n:'中央区',d:30,gap:100,sp:[.5,.3,.2],col:[.33,.3,.25,.12],test:()=>true}];
+// ═══ 16-trees.js ═══ 函数: genCityTrees genEastTrees treeBox rngOf tpoly tlimb tleaf tscatter tcrown treeBark buildTree treeSprite drawTreeShadow drawTree …共15个
 function genCityTrees(){
  for(let i=trees.length-1;i>=0;i--)if(trees[i].x<5700)trees.splice(i,1);
  const R=rngOf(20260115),out=[],lamps=DECOR.filter(o=>o.k==='lamp'),beds=DECOR.filter(o=>o.k==='bed');
@@ -3584,6 +3607,7 @@ function person(x,y,col,hat,L){L=L||{};const sk=L.skin||'#f0c9a0',hr=L.hair||'#3
  else if(hat==='bandana'){box(-8.8,-20.5,17.6,4,'#c0392b');box(-8.8,-20.5,17.6,1,'#8e2a20');poly('#c0392b',[[8.8,-19],[13.5,-14],[8.8,-15]])}
  else if(hat==='monk')dot(0,-23,4,'#e3b48c');
  g.restore()}
+// ═══ 17-person-draw.js ═══ 函数: 
 /* ===== 老板们的专属造型 ===== */
 const o_ln=(c,w,p)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.lineCap='butt'};
 const o_el=(x,y,rx,ry,c,r)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,r||0,0,7);g.fill()};
@@ -3705,7 +3729,8 @@ const ownerLook=k=>OLOOK[k]||null;
 {const BO={"超市@4370": ["阿梅莉", "精打细算、爱贴特价标签", "#3f8f5a", ["这一区就数我们最便宜，不信你去比。", "特价标签都是我亲手贴的。"], {"type": "bring", "item": "apple", "n": 3, "reward": 40, "text": "帮我补三个苹果到货架上"}], "咖啡馆@4560": ["朱利安", "爱摆架子、讲究咖啡豆", "#7a4a2a", ["我们的豆子是手冲的，贵有贵的道理。", "别拿我跟西边那家比。"], {"type": "reach", "zone": "西堤岛", "reward": 35, "text": "去西堤岛看看河上有没有游船"}], "面包店@4370": ["苏珊婆婆", "慈祥、做了四十年面包", "#d9a441", ["老面种养了二十年，比你还大。", "趁热吃，冷了就不香了。"], {"type": "go", "to": "旅馆", "reward": 35, "text": "把一篮可颂送到旅馆门口"}], "烤鸡店@4560": ["马塞尔", "嗓门大、爱吹牛", "#b8433a", ["整条街就我的鸡皮最脆！", "贵？那是因为好吃。"], {"type": "bring", "item": "egg", "n": 2, "reward": 40, "text": "给我两颗蛋做酱汁"}], "花店@4750": ["克莱尔", "温柔、喜欢写卡片", "#c76b9a", ["每束花我都会附一张小卡片。", "向日葵最适合送朋友。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 55, "text": "种一朵向日葵带来"}], "咖啡馆@3850": ["雷米", "懒洋洋、爱看报纸", "#5a6b7a", ["报纸说今天会下雨……也可能不会。", "慢慢喝，不赶时间。"], {"type": "reach", "zone": "杜乐丽花园", "reward": 30, "text": "去杜乐丽花园看看喷泉开了没"}], "杂货店@4100": ["法蒂玛", "热心、消息灵通", "#8a5a9a", ["女巫花园那边晚上别一个人去。", "缺什么跟我说，我帮你订。"], {"type": "go", "to": "书店", "reward": 35, "text": "把订的报纸送到书店门口"}], "超市@4780": ["奥斯卡", "傲慢、只卖进口货", "#2f5d8c", ["我们卖的是进口货，当然贵一点。", "共和广场的人都识货。"], {"type": "reach", "zone": "共和广场", "reward": 30, "text": "去共和广场发几张传单"}], "宠物店@5110": ["诺拉", "害羞、对动物比对人好", "#7bb36a", ["小蛇其实很胆小的。", "它们会记得谁对它们好。"], {"type": "bring", "item": "tomato", "n": 2, "reward": 40, "text": "给兔子带两个番茄当零食"}], "烤鸡店@5360": ["阿里", "爽快、价钱实在", "#c98b2e", ["便宜又大份，回头客最多。", "吃饱了才有力气逛巴黎。"], {"type": "reach", "zone": "巴士底广场", "reward": 35, "text": "去巴士底广场看看今天人多不多"}], "超市@5640": ["贝尔纳", "老实、薄利多销", "#4a7a3a", ["东边就我这家最便宜。", "量大从优，买多送少。"], {"type": "bring", "item": "milk", "n": 2, "reward": 35, "text": "去别家超市买两瓶牛奶，我要比比价"}], "裁缝铺@3530": ["伊薇特", "手巧、爱聊时装", "#a85a7a", ["衣服合身，人就精神。", "这一季流行贝雷帽。"], {"type": "go", "to": "画室", "reward": 40, "text": "把改好的外套送到画室门口"}], "面包店@3720": ["让-吕克", "骄傲、拿过面包比赛冠军", "#c9822f", ["冠军面包，就这个价。", "我的长棍要用双手接。"], {"type": "bring", "item": "bread", "n": 1, "reward": 40, "text": "去别家买一条面包，我要研究对手"}], "超市@3910": ["玛丽昂", "勤快、爱整理货架", "#3a8a8a", ["货架歪了我晚上会睡不着。", "牛奶放在最里面的冷柜。"], {"type": "reach", "zone": "卢森堡公园", "reward": 30, "text": "去卢森堡公园找回走丢的购物车"}], "烤鸡店@4100": ["卢卡", "年轻、爱打游戏", "#d96a3a", ["等我这局打完就帮你切鸡。", "辣酱多一点？没问题。"], {"type": "bring", "item": "egg", "n": 3, "reward": 45, "text": "帮我找三颗蛋"}], "素食餐厅@4290": ["艾娃", "温和、讲究营养", "#6a9a4a", ["多吃点绿色的，脸色会变好。", "扁豆汤是我们的招牌。"], {"type": "bring", "item": "tomato", "n": 3, "reward": 50, "text": "给我三个番茄熬汤"}], "花店@4480": ["安托万", "浪漫、爱念诗", "#d6336c", ["玫瑰是替人说出口的话。", "贵？爱情本来就不便宜。"], {"type": "bring", "item": "rose", "n": 1, "reward": 75, "text": "种一朵玫瑰给我，我要送人"}], "咖啡馆@4760": ["萨米", "外向、爱交朋友", "#8a5a3a", ["坐吧，第一次来给你打个折。", "学生都爱来我这里写作业。"], {"type": "go", "to": "小剧院", "reward": 40, "text": "把海报送到小剧院门口"}], "超市@5000": ["嘉布丽", "严肃、照规矩办事", "#5a5a8a", ["不讲价，价钱都写在上面。", "排队请往后站。"], {"type": "reach", "zone": "民族广场", "reward": 35, "text": "去民族广场看看新开的市集"}], "宠物店@4760": ["汤姆叔", "粗犷、以前当过兽医", "#8a6a45", ["狗狗打针我最在行。", "养宠物要负责一辈子。"], {"type": "bring", "item": "apple", "n": 2, "reward": 35, "text": "带两个苹果给店里的鹦鹉"}], "烤鸡店@5000": ["薇薇", "能干、一个人顾全店", "#b85a3a", ["一只烤鸡，要烤整整三个小时。", "排队的人多，说明好吃。"], {"type": "go", "to": "酒吧", "reward": 40, "text": "把一只烤鸡送到酒吧门口"}], "杂货店@5310": ["老秦", "话少、心细", "#6a6a5a", ["嗯。", "雨伞在门口，五金在里面。"], {"type": "reach", "zone": "文森公园", "reward": 40, "text": "去文森公园看看湖边的长椅还在不在"}], "裁缝铺@3200": ["路易丝", "挑剔、眼光很高", "#4a3a6a", ["布料不好我宁可不做。", "便宜的衣服穿不久。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 50, "text": "带一朵向日葵来，我要配新裙子的颜色"}]};let i=3;
  for(const h of houses){if(!h.br)continue;h.bk=h.name+'@'+(h.kx!==undefined?h.kx:h.x);const d=BO[h.bk];if(!d){delete h.bk;continue}const [who,trait,col,lines,q]=d;
   OWNERS[h.bk]={who,trait,open:OWNERS[h.name].open,col,lines,q};OLOOK[h.bk]={...CIVLOOKS[(i+=3)%CIV_BASE],top:col}}}
-
+// ═══ 18-owners-plants.js ═══ 函数: ownerPerson broPose npcGun npcSwing drawDog drawNpc drawNpc0 hpBar pet mixC ell plantAge germChance germTick …共20个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: npcSwing→30-witch-bank-patch.js drawNpc→28-moon-weed-carts.js
 function ownerPerson(x,y,k){const L=OLOOK[k];if(!L)return person(x,y,OWNERS[k]?OWNERS[k].col:'#c98b4e');person(x,y,L.top,L.hat,L)}
 function broPose(n){
  if(n.px!==undefined&&Math.hypot(n.x-n.px,n.y-n.py)>.3)n.mvA=Math.atan2(n.y-n.py,n.x-n.px);n.px=n.x;n.py=n.y;
@@ -3800,6 +3825,7 @@ let GV=1;try{const x=parseFloat(localStorage.getItem('paris_gv'));if(x>=0)GV=x}c
 const GR=[1.003,1.003,2],DCV=(()=>{const c=new Float32Array(256);for(let i=0;i<256;i++)c[i]=Math.tanh((i/128-1)*4);return c})();
 function pluck(f,at=0,dest,tb=0){if(!AC||!SND_ON)return;const t0=AC.currentTime+at,o=AC.createOscillator(),o2=AC.createOscillator(),fl=AC.createBiquadFilter(),gn=AC.createGain(),L=[1.6,2.4,2.4][tb];o.type=['triangle','sawtooth','sine'][tb];o2.type=['sawtooth','square','triangle'][tb];o.frequency.value=f;o2.frequency.value=f*GR[tb];fl.type='lowpass';fl.frequency.setValueAtTime([3200,2600,4000][tb],t0);fl.frequency.exponentialRampToValueAtTime([500,900,1200][tb],t0+1.2);gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime([.22,.12,.2][tb]*GV,t0+.008);gn.gain.exponentialRampToValueAtTime(.001,t0+L);o.connect(fl);o2.connect(fl);let out=fl;if(tb===1){const ws=AC.createWaveShaper();ws.curve=DCV;fl.connect(ws);out=ws}out.connect(gn).connect(dest||SFXG||AC.destination);o.start(t0);o2.start(t0);o.stop(t0+L+.1);o2.stop(t0+L+.1);return [o,o2]}
 function glide(v,tb,f1,f2,at){const t0=AC.currentTime+at,r=GR[tb];v[0].frequency.setValueAtTime(f1,t0+.04);v[0].frequency.exponentialRampToValueAtTime(f2,t0+.3);v[1].frequency.setValueAtTime(f1*r,t0+.04);v[1].frequency.exponentialRampToValueAtTime(f2*r,t0+.3)}
+// ═══ 19-guitar-farm.js ═══ 函数: openGuitar autoGarden farmSlots persList farmActs drawFarm prSpot farmWork persona personaSpawn prDeco walkDog drawLeash prPose …共16个
 function openGuitar(){audioUnlock();GTO=true;try{applyVol()}catch(e){}if(!AC||!SND_ON)note('声音是关着的，先在设置里打开声音',3);
  const OP=[82.41,110,146.83,196,246.94,329.63],MI=[40,45,50,55,59,64],NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],TH=[3,2.6,2.2,1.6,1.2,1],LK='paris_loops',fr=(i,k)=>OP[i]*Math.pow(2,k/12);
  let sv=[];try{sv=JSON.parse(localStorage.getItem(LK))||[]}catch(e){}
@@ -3962,6 +3988,8 @@ function drawHome(showPets){if(showPets&&!yard&&luna&&luna.live===inside.name)lu
 function drawYard(){const s2=sky();box(0,0,360,320,'#8fae72');for(let i=0;i<40;i++)box((i*97)%350,40+(i*61)%270,3,7,'#6f9a55');
  for(let i=0;i<19;i++)box(i*19+4,14,8,34,'#e8e0d0');box(0,26,360,5,'#e8e0d0');box(0,190,14,60,'#4a3a30');dot(10,220,2,'#e8c15a');text('回屋里',46,224,13,'#fff');drawHome(true);
  g.fillStyle='rgba(20,30,80,'+s2.night*.45+')';g.fillRect(0,0,360,320)}
+// ═══ 20-cathedral-wands.js ═══ 函数: witchAwake bigBlk barChat barHS drawBar bigHS bigActs villaActs ndKeyUse openSummon summon bossExtra bossAct bjShoe …共34个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: bigHS→29-underground.js
 /* ===== 新增：圣母院/礼拜堂/别墅大厅/保镖/牌局 ===== */
 const BIG={'酒吧':{w:640,h:480},'圣母院':{w:620,h:620},'橡木礼拜堂':{w:360,h:420},[VILLA]:{w:560,h:460}};
 const DOORS=[{name:'圣母院',x:4330,y:1770,w:150,h:96},{name:'橡木礼拜堂',x:6700,y:560,w:170,h:130}];
@@ -4116,7 +4144,7 @@ function bjR(){const el=bjVis();if(!el)return;
  else if(P==='over'){ctl+='<div class="bjbtns"><button class="go" onclick="bjAgain()">再来一局</button><button onclick="closePanel()">离席</button></div>'}
  el.innerHTML='<div class="bjf">'+h+'<div class="bjctl">'+ctl+'</div></div>';
  for(const c of [...BJ.D,...BJ.H.flatMap(x=>x.c)])c.n=0}
-function bjShow(){openPanel('21点','<style>#bjt .bjf{background:radial-gradient(ellipse at 50% 30%,#2a9a5c,#0e5a34);border:7px solid #5a3d2b;border-radius:20px;padding:10px 10px 14px;color:#fff;max-width:480px;box-shadow:inset 0 0 30px rgba(0,0,0,.45)}#bjt .bjtop{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;opacity:.9;flex-wrap:wrap}#bjt .bjsign{text-align:center;font:700 .72rem Georgia,serif;letter-spacing:.08em;color:#f0d98a;margin:8px 0;line-height:1.5;border-top:1px solid rgba(240,217,138,.4);border-bottom:1px solid rgba(240,217,138,.4);padding:4px 0}#bjt .bjrow{margin:6px 0;padding:6px;border-radius:12px;min-height:94px}#bjt .bjrow.act{background:rgba(255,255,255,.12);outline:2px solid #f0d98a}#bjt .bjlab{font-size:.8rem;font-weight:700;margin-bottom:4px}#bjt .bjlab em{font-style:normal;background:#f0d98a;color:#3a2a10;border-radius:8px;padding:1px 7px;margin-left:4px}#bjt .bjcards{display:flex;min-height:66px}#bjt .bjc{width:46px;height:64px;margin-right:-12px;background:#fffdf6;color:#1b1b20;border-radius:7px;box-shadow:-2px 2px 5px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 1.05rem Georgia,serif;line-height:1.05}#bjt .bjc i{font-style:normal;font-size:1.25rem}#bjt .bjc.red{color:#c0262d}#bjt .bjc.back{background:repeating-linear-gradient(45deg,#8c1d2c 0 5px,#b3303f 5px 10px);border:3px solid #fffdf6}#bjt .bjc.new{animation:bjIn .35s ease-out}@keyframes bjIn{from{transform:translate(140px,-100px) rotate(30deg) scale(.7);opacity:0}to{transform:none;opacity:1}}#bjt .bjmsg{text-align:center;font-weight:800;min-height:1.4em;color:#ffe9a0;text-shadow:0 1px 2px #000;padding:2px 0}#bjt .bjctl{margin-top:8px;text-align:center}#bjt .bjbet{font-size:.95rem;margin-bottom:6px}#bjt .bjchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#bjt .chip{width:54px;height:54px;border-radius:50%;border:4px dashed #fff;color:#fff;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.5);padding:0;background:#555}#bjt .c10{background:#2b6fc0}#bjt .c50{background:#2f9a4a}#bjt .c100{background:#222}#bjt .c500{background:#8e44ad}#bjt .bjbtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}#bjt .bjbtns span{flex-basis:100%;font-size:.78rem}#bjt .bjbtns button{min-width:68px}#bjt .go{background:#f0d98a;border-color:#3a2a10;color:#3a2a10}#bjt button:disabled{opacity:.4}</style><div id="bjt"></div>');
+function bjShow(){openPanel('21点','<style>#bjt .bjf{background:radial-gradient(ellipse at 50% 30%,#2a9a5c,#0e5a34);border:7px solid #5a3d2b;border-radius:20px;padding:10px 10px 14px;color:#fff;max-width:480px;box-shadow:inset 0 0 30px rgba(0,0,0,.45)}#bjt .bjtop{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;opacity:.9;flex-wrap:wrap}#bjt .bjsign{text-align:center;font:700 .72rem Georgia,serif;letter-spacing:.08em;color:#f0d98a;margin:8px 0;line-height:1.5;border-top:1px solid rgba(240,217,138,.4);border-bottom:1px solid rgba(240,217,138,.4);padding:4px 0}#bjt .bjrow{margin:6px 0;padding:6px;border-radius:12px;min-height:94px}#bjt .bjrow.act{background:rgba(255,255,255,.12);outline:2px solid #f0d98a}#bjt .bjlab{font-size:.8rem;font-weight:700;margin-bottom:4px}#bjt .bjlab em{font-style:normal;background:#f0d98a;color:#3a2a10;border-radius:8px;padding:1px 7px;margin-left:4px}#bjt .bjcards{display:flex;min-height:66px}#bjt .bjc{width:46px;height:64px;margin-right:-12px;background:#fffdf6;color:#1b1b20;border-radius:7px;box-shadow:-2px 2px 5px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 1.05rem Georgia,serif;line-height:1.05}#bjt .bjc i{font-style:normal;font-size:1.25rem}#bjt .bjc.red{color:#c0262d}#bjt .bjc.back{background:repeating-linear-gradient(45deg,#8c1d2c 0 5px,#b3303f 5px 10px);border:3px solid #fffdf6}#bjt .bjc.new{animation:bjIn .35s ease-out}@keyframes bjIn{from{transform:translate(140px,-100px) rotate(30deg) scale(.7);opacity:0}to{transform:none;opacity:1}}#bjt .bjmsg{text-align:center;font-weight:800;min-height:1.4em;color:#ffe9a0;text-shadow:0 1px 2px #000;padding:2px 0}#bjt .bjctl{margin-top:8px;text-align:center}#bjt .bjbet{font-size:.95rem;margin-bottom:6px}#bjt .bjchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#bjt .chip{position:static;pointer-events:auto;cursor:pointer;width:54px;height:54px;border-radius:50%;border:4px dashed #fff;color:#fff;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.5);padding:0;background:#555}#bjt .c10{background:#2b6fc0}#bjt .c50{background:#2f9a4a}#bjt .c100{background:#222}#bjt .c500{background:#8e44ad}#bjt .bjbtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}#bjt .bjbtns span{flex-basis:100%;font-size:.78rem}#bjt .bjbtns button{min-width:68px}#bjt .go{background:#f0d98a;border-color:#3a2a10;color:#3a2a10}#bjt button:disabled{opacity:.4}</style><div id="bjt"></div>');
  if(BJ.ph==='bet'&&!BJ.bet&&BJ.last)BJ.bet=Math.min(BJ.last,coins,BJMAX);bjR()}
 function bjChip(v){if(BJ.ph!=='bet')return;if(v===0)BJ.bet=0;else if(v===-1)BJ.bet=Math.min(BJ.last,coins,BJMAX);else BJ.bet=Math.min(BJ.bet+v,coins,BJMAX);bjR()}
 function bjAgain(){BJ.ph='bet';BJ.H=[];BJ.D=[];BJ.msg='';BJ.bet=Math.min(BJ.last,coins,BJMAX);if(BJ.bet<BJMIN)BJ.bet=0;bjR()}
@@ -4190,6 +4218,8 @@ function drawChapel(h){const x=h.x,y=h.y,w=h.w,hh=h.h,cx=x+w/2,st='#bdb5a2';box(
  box(cx-14,y-52,28,44,'#cfc8b8');poly('#4a5668',[[cx-17,y-52],[cx+17,y-52],[cx,y-84]]);box(cx-1.5,y-100,3,18,'#e8e2d0');box(cx-6,y-94,12,3,'#e8e2d0');box(cx-5,y-40,10,18,'#2a2f3a');
  dot(cx,y+54,13,'#e8e2d0');dot(cx,y+54,10,'#6b86a8');dot(cx,y+54,3,'#e8e2d0');for(const q of [x+22,x+w-36]){box(q,y+60,14,34,'#2a2f3a');dot(q+7,y+60,7,'#6b86a8')}
  box(cx-13,y+hh-34,26,34,'#3a2a20');dot(cx,y+hh-34,13,'#3a2a20');box(cx-9,y+hh-30,18,30,'#241a14');dot(cx+5,y+hh-14,2,'#e8c15a')}
+// ═══ 21-blackjack-indoor.js ═══ 函数: floorT drawBig waterArt drawCatch drawWreck
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: drawBig→27-supermarket.js
 /* 室内绘制 */
 const pew=(x,y,w)=>{box(x,y,w,16,'#6b4a2f');box(x,y,w,4,'#8a6a45');box(x,y+12,w,4,'#4a3220')};
 const gwin=(x,y,w,h,c)=>{box(x,y+w/2,w,h-w/2,c);dot(x+w/2,y+w/2,w/2,c)};
@@ -4285,7 +4315,7 @@ function waterArt(){const v=view(),x0=v.x-60,x1=v.x+W/v.z+60,y0=v.y-60,y1=v.y+H/
  for(const f of RF){const fx=((f.x+t*f.v*f.d)%RIVER_END+RIVER_END)%RIVER_END;if(fx<x0||fx>x1)continue;const fy=riverY(fx)+f.o+Math.sin(t*.8+f.x)*6;if(fy<y0||fy>y1)continue;fishSil(fx,fy,f.d>0?0:Math.PI,f.s,'rgba(25,55,90,.3)')}
  if(lx0<lx1&&ly0<ly1)for(const f of LF){const a=f.a+t*f.w,fx=LKX+Math.cos(a)*f.r,fy=LKY+Math.sin(a)*f.r*.85;fishSil(fx,fy,a+(f.w>0?1.57:-1.57),f.s,'rgba(25,55,90,.3)')}}
 let catchA=null;
-const CATCH={carp:{n:2.3,c:'#e0803a',h:50,d:1.2,sp:0},bass:{n:3,c:'#6f8a5a',h:70,d:1.5,sp:0},trout:{n:3,c:'#c9b8d0',h:80,d:1.8,sp:1},gold:{n:4,c:'#ffd23f',h:110,d:2.6,sp:2}};
+const CATCH={crucian:{n:2,c:'#c8c6a8',h:40,d:1,sp:0},catfish:{n:2.5,c:'#6b6358',h:45,d:1.6,sp:0},eel:{n:3.5,c:'#3f5a4a',h:90,d:1.6,sp:1},carp:{n:2.3,c:'#e0803a',h:50,d:1.2,sp:0},bass:{n:3,c:'#6f8a5a',h:70,d:1.5,sp:0},trout:{n:3,c:'#c9b8d0',h:80,d:1.8,sp:1},gold:{n:4,c:'#ffd23f',h:110,d:2.6,sp:2}};
 function drawCatch(){const c=catchA;if(!c)return;const C=CATCH[c.id],p=(t-c.t0)/C.d;if(p>=1){catchA=null;return}
  const tx=me.x,ty=me.y-26,x=c.x+(tx-c.x)*p,y=c.y+(ty-c.y)*p-C.h*4*p*(1-p),rot=c.id==='bass'?p*12.5:c.id==='trout'?Math.sin(p*9)*1.2+p*3:Math.atan2(-C.h*4*(1-2*p)-(c.y-ty),tx-c.x)*.6;
  g.save();g.strokeStyle='rgba(255,255,255,'+(1-p)+')';g.lineWidth=2;for(let k=0;k<(c.id==='bass'?2:1);k++){g.beginPath();g.arc(c.x,c.y,6+(p*3+k*.5)%1*26,0,7);g.stroke()}
@@ -4303,6 +4333,8 @@ function drawWreck(w){const f=w.t<15?1:Math.max(0,(17-w.t)/2),BURN=10,fl=w.t<BUR
  for(const [x,y] of [[-23,-17],[-23,17],[21,-17],[21,17]])dot(x,y,5.5,'#0b0a09');
  g.globalAlpha=f*.55;dot(34,-9,3,'#2a2623');dot(-37,12,2.5,'#2a2623');dot(8,-22,2,'#2a2623');g.restore();
  for(let i=0;i<9&&fl>.02;i++){const k=i/8,ox=w.x+Math.cos(w.a)*(k-.5)*52-Math.sin(w.a)*Math.sin(i*2.3)*9+Math.sin(t*9+i*2)*3,ph=(t*38+i*17)%34,oy=w.y-4-(i%3)*5-ph*fl*.8,sz=(15-ph*.22)*fl+2;g.globalAlpha=f*fl*(1-ph/48);dot(ox,oy,sz,'#d8402f');dot(ox,oy-4,sz*.7,'#ff7a1a');dot(ox,oy-8,sz*.38,'#ffd23f')}g.globalAlpha=1}
+// ═══ 22-fishart-bank-pets.js ═══ 函数: bankStealInit bgAlarm bgTick bankSteal openKp kpP bankFloor bankZones drawBankStealth drawFurn drawDormRoom szEll drawCat drawBird …共23个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: bgTick→30-witch-bank-patch.js bankSteal→30-witch-bank-patch.js kpP→30-witch-bank-patch.js drawBankStealth→30-witch-bank-patch.js
 /* ===== 银行潜入：密码、巡逻保安、禁区 ===== */
 const VDOOR={x:455,y:175,w:50,h:12,c:'#30343b'},BKWL=[...BKW,VDOOR],RESTR=[BKR.mgr,BKR.brk,BKR.cam,BKR.vlt,BKR.staff,BKR.hall,BKR.bay,BKR.ring];
 let bgRS=false,vOpen=false,bg=[],bgS=0,kpIn='',kpTry=0;
@@ -4330,7 +4362,7 @@ function kpP(k){if(k==='清'){kpIn='';openKp();return}
  if(k==='确'){if(kpIn===bankPW()){vOpen=true;const again=known.lootD===day;known.lootD=day;robbed['银行']=day;if(!hs)repAdd(-40,25);known.pwV=(known.pwV||0)+1;known.bkpwD=-1;known.relock=1;bags=[[300,98],[360,140],[410,98],[550,98],[600,140],[660,98]].map(([x,y])=>({x,y,v:Math.round((220+Math.random()*100)*(again?.4:1)),d:1,t:0}));closePanel();note('咔哒——金库门开了！最多背 6 袋，别被保安看见',5)}
   else{kpIn='';if(++kpTry>=3){closePanel();bgAlarm('密码错了三次，警报响了！')}else openKp('密码错误（'+kpTry+'/3）')}return}
  if(kpIn.length<4)kpIn+=k;openKp()}
-function noEntry(x,y,r){dot(x,y,r+1,'#fff');g.strokeStyle='#d22';g.lineWidth=r*.3;g.beginPath();g.arc(x,y,r*.78,0,7);g.stroke();dot(x,y-r*.3,r*.16,'#333');box(x-r*.22,y-r*.1,r*.44,r*.5,'#333');g.beginPath();g.moveTo(x-r*.55,y-r*.55);g.lineTo(x+r*.55,y+r*.55);g.stroke()}
+
 function bankFloor(){for(const r of RESTR){const w=r[2]-r[0],h=r[3]-r[1];g.globalAlpha=.2;box(r[0],r[1],w,h,'#d62d2d');g.globalAlpha=1}}
 function bankZones(){}
 function drawBankStealth(){bankZones();g.save();g.translate(-105,71);if(!vOpen){box(557,99,56,20,'#5f656e');box(559,101,52,16,'#7d828b');box(559,101,52,3,'#a8adb5');for(const rx of [563,606])for(const ry of [105,113])dot(rx,ry,1.5,'#3a3f47');dot(578,109,7,'#2b3140');dot(578,109,5,'#c9ced6');box(577,104,2,5,'#2b3140');box(591,103,16,12,'#2b3140');for(let i=0;i<6;i++)dot(594+(i%3)*5,106+(i/3|0)*5,1.3,'#9aa0a8');dot(599,101,2,Math.sin(t*6)>0?'#e33':'#611');box(569,119,18,7,'#d6a21c');text('锁',578,125,6,'#222')}else{box(557,99,6,20,'#5f656e');dot(560,101,2,'#4f4')}g.restore();
@@ -4499,6 +4531,9 @@ function boxStat(O){const ix=BOX_OPP.indexOf(O),W=BMW[ix],ks=['jab','cross','hea
  const hisDps=dm/cy,myAtk=atkMul(),myDps=myAtk/.35*(1-O.block*.7),myHp=maxHp(),tMe=O.hp/(myDps*.7),tHim=myHp/hisDps,r=tHim/tMe;
  return{hisDps,myDps,tMe,tHim,r,lv:r>=3?'轻松':r>=1?'占优':r>=.7?'势均力敌':r>=.45?'很难':'非常难',hit:ks.map(k=>Math.round(O.dmg*BMV[k].d)),wd:ks.map(k=>bWind(O,k).toFixed(2))}}
 const BXO={me:false,cmp:false,rule:false};
+// ═══ 23-boxing-gym-flower.js ═══ 函数: openBoxing boutStart boutEnd bPick bStart boutTick boutHit drawBout rangeTick drawGymRoom drawGunShop drawSZ szActs garageEnter …共18个
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): icHit(原:13-police-npc.js) use(原:05-corpses-reactions.js)
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: garageTick→27-supermarket.js
 function openBoxing(sel=0,bet=0,msg=''){
  const O=BOX_OPP[sel];bet=Math.min(bet,coins);
  const sc0=nutInfo().score,hpCap=Math.round(130*(.7+.3*sc0)),atkCap=1.6*(.7+.3*sc0),ff=Math.round(fitFrac(fit.str)*100),SS=boxStat(O);
@@ -4509,11 +4544,7 @@ function openBoxing(sel=0,bet=0,msg=''){
  let b='<p>金币 '+coins+' · 战绩 '+BOX.w+' 胜 '+BOX.l+' 负'+(BOX.d?' '+BOX.d+' 平':'')+(msg?' · <b>'+msg+'</b>':'')+'</p>'
   +'<p><b>你</b>　生命 '+maxHp()+' / '+hpCap+'　·　攻击 ×'+atkMul().toFixed(2)+' / '+atkCap.toFixed(2)+'</p>'
   +det('me','我的状态说明','斜线后面是你现在营养下的上限（状态最佳：生命 130、攻击 ×1.60）。力量训练进度 '+ff+'%。<br>比赛用你真实的生命上限和攻击力，打完不会扣你的血。举杠铃、打沙袋会同时提高攻击力和生命上限，营养均衡、别太饿也有加成。');
- b+='<p style="margin:10px 0 4px"><b>选择对手</b></p>'+BOX_OPP.map((o,i)=>'<div class="row"'+(i===sel?' style="outline:2px solid #c9463a;border-radius:8px"':'')+'><span><b>'+o.name+'</b> · '+o.tag+' '+chip(boxStat(o).lv)+'<br><span style="font-size:.8rem">战绩 '+o.rec+(BOX.beat[o.id]?' · 你已击败 '+BOX.beat[o.id]+' 次':'')+'</span></span><button data-opp="'+i+'">'+(i===sel?'已选':'查看')+'</button></div>').join('');
- b+='<div style="background:#0000000a;border-radius:10px;padding:10px 12px;margin:10px 0"><b>'+O.name+'</b>　<span style="font-size:.82rem">'+O.desc+'</span>'
-  +'<div style="display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:.84rem;margin-top:8px">'
-  +'<span>生命</span><span>'+O.hp+'</span><span>拳伤</span><span>'+g3(SS.hit)+'</span><span>前摇</span><span>'+g3(SS.wd)+' 秒</span>'
-  +'<span>你打倒他</span><span>约 '+Math.round(SS.tMe)+' 秒（按 70% 命中）</span><span>他打倒你</span><span>最快约 '+Math.round(SS.tHim)+' 秒（全部命中）</span></div></div>';
+ b+='<div style="background:#0000000a;border-radius:10px;padding:10px 12px;margin:10px 0"><b>🎲 对手抽签</b><br><span style="font-size:.84rem">上台前不知道对手是谁：押注后由裁判从 '+BOX_OPP.length+' 位拳手里随机抽一位，抽到谁就打谁。</span></div>';
  b+=det('cmp','对比所有对手','<div style="margin-bottom:6px"><b>你</b>　生命 '+maxHp()+' · 单拳伤害 '+atkMul().toFixed(1)+'</div>'+BOX_OPP.map(o=>{const t2=boxStat(o);return '<div style="margin-bottom:6px"><b>'+o.name+'</b> '+chip(t2.lv)+'<br>生命 '+o.hp+' · 拳伤 '+t2.hit.join('/')+' · 前摇 '+t2.wd.join('/')+' 秒</div>'}).join('')+'<span style="opacity:.7">拳伤、前摇按 轻拳 / 直拳 / 重拳 排列。难度按“不躲闪硬拼”估算，会躲重拳胜率会高很多。</span>');
  b+=det('rule','规则和提示','120 秒内把对手打倒；时间到按剩余血量判定。比赛只能用拳头。<br>赔率 1：1：你押多少，对方也押同样多，赢了拿走双倍（含本金），输了赌注归对方，平局退回。<br>对手出手前会有前摇：拳头往后拉、抖动并变红，重拳前摇最长，往后退开就能躲掉，打空后他会露出破绽。你在他出手前打中他可以打断，重拳最难打断。');
  b+='<p><b>下注</b>：'+(bet?bet+' 金币（赢了拿 '+bet*2+'）':'不下注，只打友谊赛')+'</p><div class="row" style="flex-wrap:wrap;gap:6px">'
@@ -4521,18 +4552,17 @@ function openBoxing(sel=0,bet=0,msg=''){
   +'<div class="row"><span>准备好了就上台。上台后在比赛结束前出不了擂台。</span><button data-go>上台比赛</button></div>';
  openPanel('拳击赛',b);const P=$('panel');
  P.querySelectorAll('details[data-k]').forEach(d=>d.ontoggle=()=>{BXO[d.dataset.k]=d.open});
- P.querySelectorAll('[data-opp]').forEach(e=>e.onclick=()=>openBoxing(+e.dataset.opp,bet));
- P.querySelectorAll('[data-bet]').forEach(e=>e.onclick=()=>openBoxing(sel,+e.dataset.bet));
+  P.querySelectorAll('[data-bet]').forEach(e=>e.onclick=()=>openBoxing(sel,+e.dataset.bet));
  P.querySelector('[data-go]').onclick=()=>{
   if(stars>0){openBoxing(sel,bet,'你被通缉了，现在没人敢和你比赛');return}
   if(hunger<15){openBoxing(sel,bet,'太饿了，打不动，先吃点东西');return}
   if(bet>coins){openBoxing(sel,bet,'金币不够');return}
-  closePanel();boutStart(sel,bet)}}
+  closePanel();boutStart(Math.random()*BOX_OPP.length|0,bet)}}
 function boutStart(i,bet){const O=BOX_OPP[i];coins-=bet;hunger=Math.max(0,hunger-6);
  bout={O,bet,live:false,cnt:3,lastCnt:0,tl:120,php:maxHp(),pmax:maxHp(),hitT:-9,end:null,endT:0,
   o:{x:580,y:360,hp:O.hp,max:O.hp,st:'chase',stT:0,cd:1.4,hitT:-9,a:Math.PI}};
  me.x=480;me.y=360;me.dir=0;me.sit=false;
- note('裁判：双方就位！'+(bet?'赌注 '+bet+' 金币，赢了拿 '+bet*2:'友谊赛'),3)}
+ note('裁判抽签：对手是「'+O.name+'」！'+(bet?'赌注 '+bet+' 金币，赢了拿 '+bet*2:'友谊赛'),3)}
 function boutEnd(res){const b=bout;if(!b||b.end)return;b.live=false;b.end=res;b.endT=3.5;const O=b.O;
  if(res==='win'){coins+=b.bet*2;BOX.w++;BOX.beat[O.id]=(BOX.beat[O.id]||0)+1;fit.str+=4;fit.ls=day;
   note('你赢了！'+(b.bet?'拿到 '+b.bet*2+' 金币（赢了 '+b.bet+'）':'友谊赛获胜'),5)}
@@ -4650,7 +4680,7 @@ function drawSZ(n){const S=SZ[n],W=S.w,H=S.h;
 function szActs(n,out){
  if(n==='警察局'){polActs(out);return}
  if(n==='健身房'){
-  if(!bout&&!workout&&dist(me,{x:RING.cx,y:RING.cy})<190)out.push(['拳击赛：看对手／下注',()=>openBoxing()]);
+  if(!bout&&!workout&&dist(me,{x:RING.cx,y:RING.cy})<190)out.push(['拳击赛：下注／抽对手',()=>openBoxing()]);
   if(dist(me,{x:880,y:112})<90)out.push(['更衣室',()=>note('更衣柜一排排整齐地立着，空气里有淡淡的肥皂和汗水味。',4)]);
   if(dist(me,{x:281,y:92})<44)out.push(['喝口水',()=>{hunger=Math.min(100,hunger+1);note('饮水机凉凉的，咕嘟咕嘟喝了几口。',3)}]);
   return}
@@ -4702,6 +4732,9 @@ function garageTick(dt){
   else if(!me.riding&&inDy<-.5&&me.y<36&&Math.abs(me.x-GAR.NX)<40)garageExit('n')}}
 const MODS={eng:['引擎强化','最高速度 +8%',300,3],turbo:['涡轮增压','起步加速 +20%',250,3],armor:['加固车身','车子受损 -20%',300,3],nitro:['氮气喷射','开车时点「氮气」冲刺 3 秒',800,1]};
 let nitroT=0,nitroBtn=null;const modOf=c=>{if(!c)return{};if(!c.mods){const o=known.mods&&known.mods[c.type];if(o){c.mods={...o};delete known.mods[c.type]}else c.mods={}}return c.mods};
+// ═══ 24-garage-cars.js ═══ 函数: carSpec modTick drawGarage drawRoom drawHeli drawCar drawCarry
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): openGarage(原:09-interact-context.js)
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: drawRoom→28-moon-weed-carts.js/29-underground.js
 function carSpec(car){const c=CARS[car.type],m=modOf(car),b=nitroT>9;return{...c,top:c.top*(1+.08*(m.eng||0))*(b?1.4:1),acc:c.acc*(1+.2*(m.turbo||0))*(b?2:1)}}
 function modTick(dt){nitroT-=dt;garageTick(dt);rangeTick(dt);boutTick(dt);const c=me.car,m=c?modOf(c):{};
  if(c){if(c.hp<c.lastHp)c.hp+=(c.lastHp-c.hp)*.2*(m.armor||0);c.lastHp=c.hp}
@@ -4815,7 +4848,8 @@ function drawCar(c2,x=c2.x,y=c2.y){const k=CARS[c2.type]||CARS.sedan,l=k.l,w=k.w
  if(c2.hp!==undefined&&c2.hp<30){for(let i=0;i<4;i++)dot(-hl+14+i*10,Math.sin(t*18+i*2)*6,6+Math.sin(t*25+i)*2,i%2?'#ff7a1a':'#ffd23f')}
  if(c2.stun>0){box(hl-8,-hw+6,7,7,'#444');box(hl-14,4,9,5,'#444')}g.restore()}
 function drawCarry(){const n=me.bags||0;if(!n)return;const bx=-Math.cos(me.dir),by=-Math.sin(me.dir);for(let i=0;i<n;i++){const hop=me.moving?Math.abs(Math.sin(t*14+i))*3:0,x=me.x+bx*(8+(i%2)*5)+(i%2?4:-4),y=me.y-6-i*4+by*4-hop;dot(x,y,8,'#8b6b3e');dot(x,y-7,3,'#6b4f2a');text('$',x,y+3,9,'#f5dd8a')}}
-function depositBags(c2){const v=me.bagV||0,n=me.bags||0;coins+=v;loot+=v;me.bags=0;me.bagV=0;note('把 '+n+' 袋钱放进了车里，+'+v+' 金币',4);save()}
+// ═══ 25-weapons-loop.js ═══ 函数: startSwing swingNow swPeak lungeOf swingPose mePose drawWeapon trailArc burst drawSwingFx drawMeBody drawOccluders drawNpcOccluders drawCarPass …共30个
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: draw→29-underground.js drawFurn2→28-moon-weed-carts.js drawGadgets→28-moon-weed-carts.js
 /* ===== 手持武器 · 出拳/挥刀动画 ===== */
 const _e=p=>p*p*(3-2*p);
 const MELEE_FX={knife:{tip:27,A:1.15,dur:.22,w:4},dagger:{tip:19,A:.95,dur:.18,w:3},katana:{tip:50,A:1.6,dur:.3,w:7}};
@@ -5053,16 +5087,25 @@ function drawGadgets(){for(const b of bushes)drawBush(b,1);for(const f of flasks
  for(const r of rockets){g.save();g.translate(r.x,r.y);g.rotate(r.a);box(-10,-3,20,6,'#6b7b88');poly('#c0392b',[[10,-3],[16,0],[10,3]]);box(-17,-2,7,4,'#ffb347');g.restore()}}
 function shootCar(c,dm){if(c.hp===undefined)c.hp=CARS[c.type||'sedan'].hp;c.hp-=dm*11;puffs.push({x:c.x,y:c.y,l:1});if(c.traffic)witnessed(Math.max(1,stars));if(c.hp<=0)explode(c)}
 let fishing=null,bus=null;
-
+// ═══ 26-fishing-audio-birds.js ═══ 函数: pickFish fishHold hookSet fishPos fightEnd fightTick fhZone fhUpdate drawFishing waterAt castPoint waterKind fishUse busAhead …共58个
 /* ===== 搏鱼：按住收线 / 松手放线 / 抓张力临界值 =====
    张力 T(0~1)：收线上升，松手下降；鱼会周期性「冲刺」（先抖 0.6 秒预警），冲刺时张力自己往上涨、还会把线拉出去。
    T≥1 断线；T 太低太久鱼吐钩；鱼线 P 被拉光鱼逃走；P≥1 钓上来。T 越靠近红区，收线越快（高风险高回报）。 */
+/* lo~hi：绿区（越稀有越窄，只有指针在绿区鱼才会靠近）；up/dn：收线/放线时指针的快慢；jit/jf：鱼挣扎的抖动幅度和频率 */
 const FFIGHT={
- carp:{pw:.20,gap:[4.5,7],dur:.8,drag:.03,rs:.26,dl:.10,s:9},
- bass:{pw:.30,gap:[3.5,5.5],dur:1.0,drag:.04,rs:.24,dl:.12,s:11},
- trout:{pw:.38,gap:[3,4.5],dur:1.0,drag:.05,rs:.22,dl:.14,s:12},
- gold:{pw:.45,gap:[2.6,4],dur:1.1,drag:.06,rs:.20,dl:.16,s:14}};
-const FT={reel:.5,rel:.7,base:.26,safe:.75,red:.88,slackT:.08,slackMax:2.4};
+ // k：指针跟手程度（越大越灵敏，越小越"沉"，松手/收线后指针会滑过头）
+ crucian:{star:1,lo:.24,hi:.76,up:.40,dn:.50,jit:.03,jf:3,pw:.16,gap:[5,8],dur:.7,rs:.17,dl:.06,s:8,k:16},
+ carp:{star:2,lo:.30,hi:.72,up:.40,dn:.50,jit:.04,jf:3,pw:.20,gap:[4.5,7],dur:.8,rs:.15,dl:.08,s:9,k:14},
+ bass:{star:3,lo:.40,hi:.70,up:.55,dn:.70,jit:.12,jf:6,pw:.32,gap:[3.5,5.5],dur:1.0,rs:.15,dl:.14,s:11,k:12},
+ catfish:{star:3,lo:.36,hi:.72,up:.30,dn:.34,jit:.05,jf:2,pw:.50,gap:[4,6],dur:1.5,rs:.11,dl:.22,s:15,k:3.5},
+ trout:{star:4,lo:.46,hi:.68,up:.66,dn:.86,jit:.18,jf:11,pw:.38,gap:[2.8,4.2],dur:.8,rs:.17,dl:.16,s:12,k:18},
+ eel:{star:4,lo:.43,hi:.59,up:.60,dn:.80,jit:.26,jf:15,pw:.40,gap:[2.2,3.6],dur:.7,rs:.19,dl:.20,s:13,k:22},
+ gold:{star:5,lo:.53,hi:.67,up:.58,dn:.72,jit:.20,jf:8,pw:.46,gap:[2.6,4],dur:1.2,rs:.18,dl:.19,s:14,k:10}};
+// 各水域的鱼种概率（累计）：河里多是小鱼，湖里才有稀有鱼
+const FISHPOOL={1:[['crucian',.30],['carp',.30],['bass',.25],['catfish',.10],['eel',.05]],
+ 2:[['crucian',.14],['carp',.20],['bass',.24],['catfish',.14],['trout',.16],['eel',.09],['gold',.03]]};
+function pickFish(wk){let r=Math.random();for(const[id,p]of FISHPOOL[wk===2?2:1]){if((r-=p)<0)return id}return'carp'}
+const FT={red:.88,base:.26,redDrain:.14,slackT:.08,slackMax:2.4};
 let reelPtr=null;
 const reeling=()=>reelPtr!==null||!!(keys.j||keys[' ']);
 function fishHold(e){const f=fishing;if(!f||paused||!(f.fight||f.bite))return false;
@@ -5070,9 +5113,9 @@ function fishHold(e){const f=fishing;if(!f||paused||!(f.fight||f.bite))return fa
  if(!f.fight)hookSet();reelPtr=e.pointerId;try{tool.setPointerCapture(e.pointerId)}catch(x){}return true}
 for(const n of ['pointerup','pointercancel','lostpointercapture'])tool.addEventListener(n,e=>{if(reelPtr===e.pointerId)reelPtr=null});
 addEventListener('blur',()=>{reelPtr=null});
-function hookSet(){const f=fishing,r=Math.random(),id=f.wk===2?(r<.04?'gold':r<.3?'trout':r<.65?'bass':'carp'):(r<.4?'bass':'carp');
- Object.assign(f,{fight:1,id,F:FFIGHT[id],T:.3,P:.35,dash:0,warn:0,dT:1.8+Math.random()*1.2,slack:0,seed:Math.random()*9,t0:0,vb:0});
- note('上钩了！按住收线、松手放线，别让张力冲进红区',3)}
+function hookSet(){const f=fishing,id=pickFish(f.wk);
+ Object.assign(f,{fight:1,id,F:FFIGHT[id],T:.3,P:.35,dash:0,warn:0,dT:1.8+Math.random()*1.2,slack:0,seed:Math.random()*9,t0:0,vb:0,v:0});
+ fhZone(f.F);note('上钩了！'+'★'.repeat(f.F.star)+' 绿区越窄越难，把指针稳在绿色范围里',3)}
 function fishPos(f){if(!f.fight)return[f.bx,f.by];const k=1-.6*f.P;return[me.x+(f.bx-me.x)*k,me.y+(f.by-me.y)*k]}
 function fightEnd(win,msg){const f=fishing,id=f.id,[x,y]=fishPos(f);fishing=null;
  if(!win){try{sfx('hit')}catch(e){}note(msg,4);return}
@@ -5083,14 +5126,14 @@ function fightTick(dt){const f=fishing,F=f.F,rl=reeling();f.t0+=dt;
  if(f.dash>0){f.dash-=dt;if(f.dash<=0)f.dT=F.gap[0]+Math.random()*(F.gap[1]-F.gap[0])}
  else if(f.warn>0){f.warn-=dt;if(f.warn<=0)f.dash=F.dur*(.85+Math.random()*.4)}
  else if((f.dT-=dt)<=0){f.warn=.6;note('鱼要猛冲了！准备松手放线！',2)}
- // 张力
- let d=(rl?FT.reel:-FT.rel)+Math.sin(f.t0*6+f.seed)*.05;
+ // 张力：每种鱼的手感不同
+ let d=(rl?F.up:-F.dn)+(Math.sin(f.t0*F.jf+f.seed)+.5*Math.sin(f.t0*F.jf*2.3))*F.jit;
  if(f.dash>0)d+=FT.base+F.pw*.7;
- f.T=Math.min(1,Math.max(0,f.T+d*dt));
- // 鱼线（距离）：冲刺时被拉走，收不动；平静时收线越紧越快
- if(f.dash>0)f.P-=F.dl*dt;
- else if(rl)f.P+=F.rs*(.35+f.T)*dt;
- else f.P-=F.drag*dt;
+ f.v+=(d-f.v)*(1-Math.exp(-F.k*dt));f.T=Math.min(1,Math.max(0,f.T+f.v*dt));
+ if((f.T<=0&&f.v<0)||(f.T>=1&&f.v>0))f.v=0;
+ // 鱼线：只有绿区才拉近；灰区不动；红区倒退；冲刺时不在绿区会被拖走
+ if(f.T>=F.lo&&f.T<=F.hi)f.P+=F.rs*(f.dash>0?.5:1)*dt;
+ else{if(f.T>FT.red)f.P-=FT.redDrain*dt;if(f.dash>0)f.P-=F.dl*dt}
  // 线太松
  if(f.T<FT.slackT&&!rl)f.slack+=dt;else f.slack=Math.max(0,f.slack-dt*2);
  if(f.T>FT.red&&(f.vb-=dt)<=0){f.vb=.2;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
@@ -5099,6 +5142,7 @@ function fightTick(dt){const f=fishing,F=f.F,rl=reeling();f.t0+=dt;
  if(f.slack>FT.slackMax)return fightEnd(0,'线放得太松，鱼把钩甩掉了。松手别太久');
  if(f.P>=1)return fightEnd(1)}
 // HUD
+function fhZone(F){const z=$('fightHud').querySelector('.fhBar .g');z.style.left=F.lo*100+'%';z.style.width=(F.hi-F.lo)*100+'%'}
 const fhEl=$('fightHud'),fhT=$('fhT'),fhP=$('fhP'),fhS=$('fhS'),fhN=$('fhName');let fhOn=0,fhTxt='';
 function fhUpdate(){const f=fishing,on=!!(f&&f.fight);if(on!==fhOn){fhOn=on;fhEl.hidden=!on;fhTxt=''}if(!on)return;
  fhT.style.left=(f.T*100).toFixed(1)+'%';fhP.style.width=(Math.max(0,Math.min(1,f.P))*100).toFixed(1)+'%';
@@ -5106,18 +5150,20 @@ function fhUpdate(){const f=fishing,on=!!(f&&f.fight);if(on!==fhOn){fhOn=on;fhEl
  if(f.dash>0){st='dash';tx='冲刺！松手放线！'}
  else if(f.warn>0){st='dash';tx='鱼要冲了！松手！'}
  else if(f.T>FT.red){st='danger';tx='快松手！要断了！'}
- else if(f.T>FT.safe){st='hot';tx=rl?'再拉就危险了':'放线中…'}
+ else if(f.T>f.F.hi){st='hot';tx='太紧了，松一点'}
  else if(f.slack>1){st='hot';tx='线太松了，快收！'}
+ else if(f.T>=f.F.lo)tx='就是这里，稳住！';
+ else tx=rl?'再收紧一点':'太松了，按住收线';
  if(fhEl.dataset.s!==st)fhEl.dataset.s=st;
  if(tx!==fhTxt){fhTxt=tx;fhS.textContent=tx}
- const nm=f.P>.8?FISH[f.id][0]:'水里的家伙';if(fhN.textContent!==nm)fhN.textContent=nm}
+ const nm=(f.P>.8?FISH[f.id][0]:'水里的家伙')+' '+'★'.repeat(f.F.star);if(fhN.textContent!==nm)fhN.textContent=nm}
 // 世界里的线、浮标、水下鱼影
 function drawFishing(){const f=fishing,fl=!!f.fight,T=fl?f.T:.4,dash=fl&&f.dash>0,warn=fl&&f.warn>0;
  let[bx,by]=fishPos(f),ox=0,oy=0;
  if(dash){ox=Math.sin(t*38)*6;oy=Math.cos(t*31)*5}else if(warn)ox=Math.sin(t*50)*2;else if(fl){ox=Math.sin(t*4+f.seed)*3;oy=Math.cos(t*3+f.seed)*2}
  bx+=ox;by+=oy;
  if(fl){const a=Math.atan2(by-me.y,bx-me.x);fishSil(bx+Math.cos(a)*14,by+Math.sin(a)*14,a,f.F.s,f.id==='gold'?'rgba(255,205,70,.8)':'rgba(20,45,75,.45)')}
- g.save();g.strokeStyle=!fl?'#fff':T>FT.red?'#ff4b3a':T>FT.safe?'#ffd23f':'#fff';g.lineWidth=fl?1+T*1.6:1;
+ g.save();g.strokeStyle=!fl?'#fff':T>FT.red?'#ff4b3a':fl&&T>f.F.hi?'#ffd23f':'#fff';g.lineWidth=fl?1+T*1.6:1;
  g.beginPath();g.moveTo(me.x,me.y);g.quadraticCurveTo((me.x+bx)/2,(me.y+by)/2+(fl?(1-T)*22:0),bx,by);g.stroke();
  g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;const rp=(t*(dash?3:1.2))%1;
  g.beginPath();g.arc(bx,by,8+rp*(f.bite||dash?22:12),0,7);g.stroke();
@@ -5358,6 +5404,8 @@ function drawBirds(){for(const b of birds){const p=birdPos(b);if(Math.abs(p.x-me
  for(const f of feathers){g.save();g.globalAlpha=Math.min(1,f.l);g.translate(f.x,f.y);g.rotate(f.r);g.fillStyle=f.c;g.fillRect(-2.2,-.6,4.4,1.2);g.restore()}}
 const MART={'超市':{w:720,h:600},'家具店':{w:520,h:440}};Object.assign(BIG,MART);let mf=0,mfCd=0,mfFade=0;
 const FSHOW=[['sofa',70,180],['table',180,180],['bed',300,190],['shelf',420,180],['rug',90,280],['sofa',200,285],['lamp',285,275],['plant',330,280],['board',420,280],['bed',60,370],['table',150,370],['vase',360,370],['art',420,365],['shelf',475,330],['art',320,35],['art',420,35]];
+// ═══ 27-supermarket.js ═══ 函数: mGond mGlass mCrate mRack mPallet mCheck mStairs mfOk martHide martWalk martSeed convertExtras
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): enter(原:06-bank-heist.js) garageTick(原:23-boxing-gym-flower.js) autoLeave(原:04-bins-doors-library.js) allActs(原:09-interact-context.js) drawIndoorCorpses(原:10-ui-panels-bag.js) inCorpse(原:12-gang-board.js) drawBig(原:21-blackjack-indoor.js)
 /* ===== 超市 v2：俯视货架 + 玻璃冷柜 + 真顾客 + 新楼梯 + 走到门口自动出门 ===== */
 const MG=34;
 const MPAL=[['#6fbf5a','#e8a92e','#d94b3a','#f0d34a','#8e5bd0'],['#e0527a','#2e9e8f','#e8a92e','#6a5bd0','#f2f2f2'],['#d94b3a','#2e86c1','#f5f5f5','#e8a92e','#27ae60'],['#c9a46a','#e8d9a0','#a8743f','#f0e6c8','#8a5a32'],['#2e86c1','#f5f5f5','#9ad0e8','#d6e6f0','#e8a92e'],['#e8c15a','#5aa0d0','#d97aa0','#7bc47f','#f2f2f2'],['#8e5bd0','#e0527a','#2e9e8f','#34495e','#f0d34a']];
@@ -5476,6 +5524,9 @@ function convertExtras(){
   for(const h of cl.slice(1)){if(owned.includes(h.name))continue;
    const c=CONV[h.name]||{name:h.name+'旁民宅',pi:[1,3,4,0,2][fi%5],res:[FAM[fi%FAM.length]+'一家']};fi++;
    h.name=c.name;h.home=1;h.pi=c.pi;h.floors=HPLANS[c.pi].fl.length;h.res=c.res.map(n=>({k:'civ',n}));h.loot={}}}}
+// ═══ 28-moon-weed-carts.js ═══ 函数: moonM moonCnt moonEq moonPlanted moonHarvest moonBossRows moonMkt moonHeat moonHomes moonTick moonRaid moonActs rival rivalsAround …共32个
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): allActs(原:09-interact-context.js) openBoss(原:12-gang-board.js) openUnder(原:12-gang-board.js) drawFurn2(原:25-weapons-loop.js) moonBossRows(原:28-moon-weed-carts.js) gangDoor(原:12-gang-board.js) moonActs(原:28-moon-weed-carts.js) openLog(原:06-bank-heist.js) underActs(原:12-gang-board.js) drawNpc(原:18-owners-plants.js) binTick(原:04-bins-doors-library.js) drawRoom(原:24-garage-cars.js) drawGadgets(原:25-weapons-loop.js)
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: moonBossRows→28-moon-weed-carts.js moonActs→28-moon-weed-carts.js
 /* ===== 月影草经营线 · 第一阶段：进货 → 种 → 卖 ===== */
 PLT.moon={n:'月影草',e:'🌙',t:[6,18,40,56,90,110],h:40,k:'lav',pc:'#cfe3ff',sell:0,sp:0,sc:'#2a3a2a'};
 ITEMS.seed_moon={n:'🌙月影草种子',type:'seed',crop:'moon',max:20,price:0,pack:1};
@@ -5488,6 +5539,7 @@ SHOPS['杂货店'].push('growlamp','fan','planter');
 function moonM(){return gang.m||(gang.m={d:-1,n:0,sold:0,trial:0})}
 function moonCnt(){let n=0;for(let q=1;q<=3;q++)n+=count('moon'+q);return n}
 function moonEq(p){const f=furn[key()]||[];return{lamp:f.some(o=>o.id==='growlamp'&&dist(o,p)<140),fan:f.some(o=>o.id==='fan'),pot:f.some(o=>o.id==='planter'&&dist(o,p)<30)}}
+function moonPotFree(){const f=furn[key()]||[],L=(plants[key()]||[]).filter(q=>q.c==='moon');return f.some(o=>o.id==='planter'&&dist(o,me)<30&&!L.some(q=>dist(q,o)<30))}
 function moonPlanted(p){const e=moonEq(p);if(e.lamp)p.born-=CROPS.moon.days*.3;note(e.lamp?'植物灯照着，会长得快一些':'旁边没有植物灯：长得慢，品质也一般',3)}
 function moonHarvest(pl,i){const p=pl[i],e=moonEq(p),late=plantAge(p)>=PLT.moon.t[4],q=Math.max(1,Math.min(3,1+e.lamp+e.fan-late)),n=2+e.pot,got=add(bag,'moon'+q,n);
  if(!got){note('背包满了');return}pl.splice(i,1);lunaSaw('moon');moonHeat(6);moonM().hv=day;
@@ -5496,11 +5548,11 @@ function moonBossRows(msg){const P=$('panel'),f=gang.fav,m=moonM(),d=document.cr
  if(f<4){d.innerHTML='<p>🔒 大佬好感到 4，他才会跟你谈“别的生意”。</p>';P.append(d);return}
  const cap=Math.min(8,2+(f-4)),pr=Math.max(15,50-(f-4)*5),left=cap-m.n,have=moonCnt(),re=t=>{_openBoss();moonBossRows(t)};
  d.innerHTML='<p><b>🌙 月影草生意</b>'+(msg?'<br><b>'+msg+'</b>':'')+'</p>'+
-  (!m.trial?'<div class="row"><span>“先试试手。”（试种：月影草种子 ×2，免费）<br>种在自己屋里，旁边放植物灯更好</span><button data-mt>收下</button></div>':'')+
+  (!m.trial?'<div class="row"><span>“先试试手。”（试种：月影草种子 ×2，免费）<br>屋里要放大花盆（杂货店有卖）一株一盆，最安全；后花园露天也能种，但容易被举报、被人偷</span><button data-mt>收下</button></div>':'')+
   '<div class="row"><span><b>买种子</b>（每粒 '+pr+'）<br>今天还能拿 '+left+' 粒 · 好感越高，给得越多越便宜</span><button data-ms'+(left>0?'':' disabled')+'>买1粒</button></div>'+
   '<div class="row"><span><b>交给大佬</b>（价低但稳，每交 4 份好感 +1）<br>收价 '+MBOSS.slice(1).join(' / ')+'（普通/上等/极品）· 手上 '+have+' 份</span><button data-mg'+(have?'':' disabled')+'>全交</button></div>';
  P.append(d);
- const bt=d.querySelector('[data-mt]');if(bt)bt.onclick=()=>{const g2=add(bag,'seed_moon',2);if(!g2){re('背包满了');return}m.trial=1;save();re('维托：“种在屋里，别让人闻到。收成拿来给我看看。”')};
+ const bt=d.querySelector('[data-mt]');if(bt)bt.onclick=()=>{const g2=add(bag,'seed_moon',2);if(!g2){re('背包满了');return}m.trial=1;save();re('维托：“屋里摆个花盆种，别种院子里——邻居闻得到，也有人惦记。收成拿来给我看看。”')};
  d.querySelector('[data-ms]').onclick=()=>{let t;if(left<=0)t='今天没有了';else if(coins<pr)t='金币不够';else if(!add(bag,'seed_moon'))t='背包满了';else{coins-=pr;m.n++;t='买了 1 粒种子'}save();re(t)};
  d.querySelector('[data-mg]').onclick=()=>{let c=0,k=0;for(let q=1;q<=3;q++){const x=count('moon'+q);for(let j=0;j<x;j++)take('moon'+q);c+=x*MBOSS[q];k+=x}
   const before=Math.floor(m.sold/4);m.sold+=k;const up=Math.floor(m.sold/4)-before;coins+=c;gang.fav+=up;save();re(k?'交了 '+k+' 份，金币 +'+c+(up?'，大佬好感 +'+up:''):'手上没货')}}
@@ -5515,13 +5567,14 @@ const _dF2=drawFurn2;drawFurn2=function(id,x,y){
  if(id==='fan'){box(x-14,y-14,28,28,'#8a9098');dot(x,y,11,'#30353c');const a=(typeof t==='number'?t:0)*10;for(let k=0;k<3;k++){const b=a+k*2.094;poly('#c8ccd2',[[x,y],[x+Math.cos(b)*10,y+Math.sin(b)*10],[x+Math.cos(b+.7)*10,y+Math.sin(b+.7)*10]])}dot(x,y,2,'#222');return 1}
  if(id==='planter'){box(x-18,y-4,36,5,'#9a5f36');box(x-16,y+1,32,11,'#7a4a2a');box(x-14,y-3,28,3,'#3e2a1a');return 1}
  return _dF2(id,x,y)};
-/* ===== 月影草经营线 · 第二阶段：热度、报警搜查、街头熟客 ===== */
+/* ===== 月影草经营线 · 第二阶段：气味、报警搜查、街头熟客 ===== */
 const nowD=()=>day+mins/1440;
 function moonHeat(v){const m=moonM();m.heat=Math.max(0,Math.min(100,(m.heat||0)+v))}
 function moonHomes(){const r={};for(const k in plants){const h=k.split(':')[0];if(!owned.includes(h))continue;const n=(plants[k]||[]).filter(p=>p.c==='moon').length;if(n)r[h]=(r[h]||0)+n}return r}
 const hasFan=h=>Object.keys(furn).some(k=>k.split(':')[0]===h&&(furn[k]||[]).some(o=>o.id==='fan'));
 function moonTick(){if(paused||!gang)return;const m=moonM(),now=nowD();if(m.lt===undefined||now<m.lt){m.lt=now;return}const dd=now-m.lt;if(dd<.002)return;m.lt=now;
- const hs=moonHomes();let up=0;for(const h in hs)up+=hs[h]*(hasFan(h)?3.5:7);moonHeat(dd*(up-10));
+ let up=0,stolen=0;for(const k in plants){const h=k.split(':')[0];if(!owned.includes(h))continue;const yd=k.endsWith(':g'),L=plants[k]||[];let n=0;for(let i=L.length-1;i>=0;i--){if(L[i].c!=='moon')continue;n++;if(yd&&!(inside&&yard&&inside.name===h)&&Math.random()<dd*.7/CROPS.moon.days){L.splice(i,1);n--;stolen++}}up+=n*(yd?14:hasFan(h)?3.5:7)}
+ moonHeat(dd*(up-10));if(stolen){note('🕵️ 后花园里露天种的月影草被人偷走了 '+stolen+' 株！种在屋里的花盆里更安全',7);save()}
  if(!m.raid&&(m.heat||0)>=60&&Math.random()<dd*(m.heat-50)/60){m.raid=now+.125;m.warned=0;note('🚨 有邻居报警说闻到怪味！警察大约 3 小时后上门搜查。拔苗、把货带出门，或者赌一把',9);save()}
  if(m.raid&&!m.warned&&m.raid-now<1/24){m.warned=1;note('⏰ 警察一小时内就到，屋里的东西处理好了吗？',6)}
  if(m.raid&&now>=m.raid)moonRaid()}
@@ -5530,17 +5583,17 @@ function moonRaid(){const m=moonM();m.raid=0;m.raids=(m.raids||0)+1;let n=0;
  const strip=list=>{for(let i=0;i<list.length;i++){const s2=list[i];if(s2&&/^moon\d$|^seed_moon$/.test(s2.id)){n+=s2.q;list[i]=null}}};
  strip(store);const home=inside&&owned.includes(inside.name);if(home)strip(bag);pruneQuick();
  let t2;if(n){const fine=Math.min(coins,100+n*60);coins-=fine;repAdd(-10,0,1);m.heat=10;stars=Math.min(MAXS,Math.max(stars,3));calm=0;starUpT=t;t2='警察翻遍了屋子'+(home?'，连你身上也搜了':'')+'。没收月影草和种子共 '+n+' 份，罚款 '+fine+' 金币，信誉 -10。你被通缉了 ★★★，快跑！'}
- else{moonHeat(-30);t2='警察里里外外搜了一遍，什么也没找到，骂骂咧咧地走了。热度 -30。'}
+ else{moonHeat(-30);t2='警察里里外外搜了一遍，什么也没找到，骂骂咧咧地走了。气味 -30。'}
  save();if(paused)note(t2,8);else openPanel('🚨 警察上门搜查','<p>'+t2+'</p>')}
 setInterval(()=>{try{moonTick()}catch(e){}},1000);
 function moonActs(o){const m=gang&&gang.m;if(!m)return;
  if(inside&&owned.includes(inside.name)&&!yard){const h=Math.round(m.heat||0);
-  if(m.vday!==day&&(h>0||m.raid))o.push(['开窗通风（热度 '+h+'）',()=>{m.vday=day;moonHeat(-15);note('窗户开了一会儿，味道淡了些。热度 '+Math.round(m.heat)+(hasFan(inside.name)?'':'。装个排风扇会好很多'),4);save()}]);
+  if(m.vday!==day&&(h>0||m.raid))o.push(['开窗通风（气味 '+h+'）',()=>{m.vday=day;moonHeat(-15);note('窗户开了一会儿，味道淡了些。气味 '+Math.round(m.heat)+(hasFan(inside.name)?'':'。装个排风扇会好很多'),4);save()}]);
   if(m.raid){const l=plants[key()]||[],i=l.findIndex(p=>p.c==='moon'&&dist(p,me)<30);if(i>=0)o.unshift(['紧急拔掉月影草',()=>{l.splice(i,1);note('连根拔掉，冲进了马桶。至少不会被搜到',4);save()}])}}
  if(inside||me.car||!moonCnt())return;const hr=hour();if(!(hr>=17||hr<2))return;
  const c=npcs.find(n=>n.k==='civ'&&n.hp>0&&!n.angry&&!n.fight&&dist(n,me)<45&&(n.mreg??=Math.random()<.3)&&n.mday!==day);if(!c)return;
  o.push(['🌙 熟客想买月影草',()=>{let q=3;while(q>0&&!count('moon'+q))q--;const k=Math.min(2,count('moon'+q));for(let j=0;j<k;j++)take('moon'+q);const g2=Math.round(MBASE[q]*1.4)*k;coins+=g2;c.mday=day;pruneQuick();lunaSaw('moon');if(!c.pr&&Math.random()<.35)makeAddict(c,1);
-  let t2='卖了 '+k+' 份'+ITEMS['moon'+q].n+'，金币 +'+g2;if(copSees(300)){wanted(1);t2+='。糟了，被巡逻的警察看见了！'}else if(Math.random()<.2){moonHeat(15);t2+='。对方嘴不严，热度 +15'}note(t2,5);save()}])}
+  let t2='卖了 '+k+' 份'+ITEMS['moon'+q].n+'，金币 +'+g2;if(copSees(300)){wanted(1);t2+='。糟了，被巡逻的警察看见了！'}else if(Math.random()<.2){moonHeat(15);t2+='。对方嘴不严，附近的怪味传开了，气味 +15'}note(t2,5);save()}])}
 const _allActs=allActs;allActs=function(){const o=_allActs();try{moonActs(o)}catch(e){}return o};
 /* ===== 月影草经营线 · 第三阶段：大佬订单、对头抢货、送货埋伏 ===== */
 const MR={def:null,amb:null,carry:null,cx:0,cy:0};
@@ -5619,7 +5672,7 @@ const _dnA=drawNpc;drawNpc=function(n){if(!n.addict)return _dnA(n);dot(n.x,n.y-1
 function addictKeep(){if(paused||!gang||!gang.m)return;const want=Math.min(gang.m.addN||0,12),have=npcs.filter(n=>n.addict&&n.hp>0).length;if(have>=want)return;const c=npcs.filter(n=>n.k==='civ'&&!n.pr&&!n.addict&&n.hp>0&&!n.fight);if(c.length)makeAddict(c[Math.random()*c.length|0],0)}
 setInterval(()=>{try{addictKeep()}catch(e){}},4000);
 const _maA=moonActs;moonActs=function(o){_maA(o);if(inside||me.car||!moonCnt())return;const now=nowD(),z=npcs.find(n=>n.addict&&n.hp>0&&!n.fight&&dist(n,me)<45&&(n.mcd||0)<now);if(!z)return;
- o.unshift(['🧟 卖给瘾君子',()=>{let q=1;while(q<3&&!count('moon'+q))q++;if(!count('moon'+q))return;take('moon'+q);pruneQuick();const g2=MBASE[q];coins+=g2;z.mcd=now+1/24;lunaSaw('moon');let t2='瘾君子抖着手把皱巴巴的钱塞给你。金币 +'+g2;if(copSees(300)){wanted(1);t2+='。被巡逻的警察看见了！'}else if(Math.random()<.1){moonHeat(10);t2+='。他到处跟人说是你卖的，热度 +10'}note(t2,4);save()}])};
+ o.unshift(['🧟 卖给瘾君子',()=>{let q=1;while(q<3&&!count('moon'+q))q++;if(!count('moon'+q))return;take('moon'+q);pruneQuick();const g2=MBASE[q];coins+=g2;z.mcd=now+1/24;lunaSaw('moon');let t2='瘾君子抖着手把皱巴巴的钱塞给你。金币 +'+g2;if(copSees(300)){wanted(1);t2+='。被巡逻的警察看见了！'}else if(Math.random()<.1){moonHeat(10);t2+='。他到处跟人说是你卖的，附近的怪味传开了，气味 +10'}note(t2,4);save()}])};
 /* ===== 超市手推车：推着跑、松手后顺着惯性继续滑、可以推出超市 ===== */
 let carts=[],cartHeld=null,cartSeeded={},cartPrev=null,cartV={x:0,y:0};
 const cartLoc=()=>inside?inside.name+'@'+inside.x:null;
@@ -5666,6 +5719,9 @@ const _cbt2=binTick;binTick=function(dt){_cbt2(dt);try{cartBlock();if(cartHeld){
 size();buildSolids();fixSpots();initBus();load();convertExtras();populate();loadCars();initBins();addBenchDepth();births();setTimeout(()=>{if(!AC)note('点一下屏幕，开启音乐和音效',6)},800);
 if(NEW0){const h0=houses.find(o=>o.name==='公寓小屋');if(h0){enter(h0);me.x=180;me.y=240;note('这是你的小屋。出门就是巴黎，晚上回来睡觉。',6)}}
 ITEMS.ug_seal={n:'蛇钟铜印',type:'goods',max:1};
+// ═══ 29-underground.js ═══ 函数: ugRng ugGen ugSave ugSewer ugReach manholes ugLoad ugGo ugStart ugEnter ugDrop ugClimb ugExit ugActs …共44个
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): allActs(原:09-interact-context.js) drawRoom(原:24-garage-cars.js) drawWorld(原:15-draw-buildings.js) update(原:13-police-npc.js) draw(原:25-weapons-loop.js) icUpdate(原:12-gang-board.js) drawDevil(原:29-underground.js) witchThink(原:02-fitness-boxing.js) bigHS(原:20-cathedral-wands.js) hurtMe(原:05-corpses-reactions.js) drawStatue(原:15-draw-buildings.js)
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: drawDevil→29-underground.js
 /* ===== 地下墓穴·第1层（白层）原型：迷宫生成 + 黑暗 + 粉笔 ===== */
 const UGT=24,UGN=200,UGNAME=['隧道','石室','采石洞','骨殿','柱厅','圆厅'];
 const UG={on:false,m:null,rg:null,deco:[],ent:null,seed:0,marks:[],ret:null};
@@ -5714,7 +5770,10 @@ function ugLoad(){if(UG.layers)return;let s={};try{s=JSON.parse(localStorage.get
 function ugGo(l,c){const L=UG.layers[l];UG.l=l;UG.m=L.m;UG.rg=L.rg;UG.deco=L.deco;me.x=(c[0]+.5)*UGT;me.y=(c[1]+.5)*UGT;UG.armed=false}
 function ugStart(l,c){ugGo(l,c);UG.on=true;joy=null;keys={}}
 function ugEnter(){ugLoad();ugStart(1,UG.ent);note('你走进黑暗。认路只能靠记忆和粉笔了。',4)}
-function ugDrop(i){if(!count('crowbar')){note('井盖又沉又紧，徒手打不开。杂货店有卖撬井钩。',3);return}const seen=witnessed(1);ugLoad();ugStart(0,UG.holes[i]);note(seen?'撬井盖时被警察看到了！':'你撬开井盖，顺着铁梯爬了下去。',4)}
+function ugDrop(i){if(!count('crowbar')){note('井盖又沉又紧，徒手打不开。杂货店有卖撬井钩。',3);return}const seen=witnessed(1);MHO[i]=1;note(seen?'撬井盖时被警察看到了！井口敞开着。':'你撬开了井盖，井口黑洞洞的，一股潮气往上冒。走远了井盖会自己合上。',4)}
+const MHO={};
+function ugDown(i){MHO[i]=0;ugLoad();ugStart(0,UG.holes[i]);note('你顺着铁梯爬了下去。',4)}
+function ugDump(i){const c=corpseCarry;if(!c)return;corpseCarry=null;c.carried=false;corpses=corpses.filter(o=>o!==c);const seen=witnessed(2);note(seen?'尸体滑进了井口，但被警察看到了！':'你把尸体推进井口，它顺着铁梯滑了下去，下面没了声息。',4);save()}
 function ugClimb(i){if(!count('crowbar')){note('从下面也顶不开井盖，需要撬井钩。',3);return}UG.on=false;joy=null;keys={};if(inside)leave();[me.x,me.y]=manholes()[i];note(witnessed(1)?'你从排水孔钻出来，正好被警察看到！':'你爬回了巴黎街头。',4);save()}
 function ugExit(){if(!known.ug_open){UG.armed=false;note('浮雕从这一侧推不开。得先在圣母院用铜印打开它。',4);return}UG.on=false;const nd=DOORS.find(h=>h.name==='圣母院');if(inside!==nd)enter(nd);cr=true;me.x=310;me.y=84;me.dir=Math.PI/2;joy=null;keys={};note('你回到了圣母院的地下墓室。',3);save()}
 function ugActs(a){const here=c=>Math.hypot((c[0]+.5)*UGT-me.x,(c[1]+.5)*UGT-me.y)<30;
@@ -5722,7 +5781,7 @@ function ugActs(a){const here=c=>Math.hypot((c[0]+.5)*UGT-me.x,(c[1]+.5)*UGT-me.
  if(!UG.l)UG.holes.forEach((c,i)=>{if(here(c))a.push(['爬出排水孔',()=>ugClimb(i)])})}
 function ugDrawLinks(){const T=UGT;for(const [p,q] of UG.stairs)for(const [f,to] of [[p,q],[q,p]])if(f[0]===UG.l){const X=f[1]*T,Y=f[2]*T;for(let i=0;i<4;i++)box(X+1,Y+2+i*5,T-2,4,i%2?'#b9ae92':'#3c362d');text(to[0]>f[0]?'▼':'▲',X+T/2,Y-8,13,'#ffd166')}
  if(!UG.l)for(const c of UG.holes){const X=c[0]*T,Y=c[1]*T;box(X+4,Y,3,T,'#c9a05a');box(X+T-7,Y,3,T,'#c9a05a');for(let i=0;i<4;i++)box(X+4,Y+3+i*6,T-8,2,'#c9a05a')}}
-function drawManholes(){for(const [x,y] of manholes()){dot(x,y,15,'#2b2e33');dot(x,y,12,'#585d66');for(let i=-1;i<2;i++)box(x-8,y+i*5-1,16,2,'#2b2e33')}}
+function drawManholes(){manholes().forEach(([x,y],i)=>{if(MHO[i]&&(inside||Math.hypot(x-me.x,y-me.y)>140))MHO[i]=0;dot(x,y,15,'#2b2e33');if(MHO[i]){dot(x,y,12,'#050608');dot(x,y,8,'#14161a');dot(x+17,y+9,10,'#2b2e33');dot(x+17,y+9,8,'#585d66');box(x+12,y+9,10,2,'#2b2e33');return}dot(x,y,12,'#585d66');for(let j=-1;j<2;j++)box(x-8,y+j*5-1,16,2,'#2b2e33')})}
 Object.assign(ITEMS,{crowbar:{n:'撬井钩',type:'goods',max:1,price:80,pack:1}});SHOPS['杂货店'].push('crowbar');
 {const _w=drawWorld;drawWorld=function(){_w();drawManholes()}}
 function ugChalk(){UG.marks.push({x:Math.round(me.x+Math.cos(me.dir||0)*14),y:Math.round(me.y+Math.sin(me.dir||0)*14),a:+(me.dir||0).toFixed(2),l:UG.l});ugSave();note('在地上画了个箭头',1.2)}
@@ -5751,7 +5810,7 @@ function ugDraw(){const d=DPR(),z=1.35,ox=W/2-me.x*z,oy=H/2-me.y*z,T=UGT,N=UGN;g
  update=function(dt){if(UG.on){ugUpdate(dt);return}_u(dt);ndStairs();if(ugCrypt()&&known.ug_open&&!me.car&&Math.abs(me.x-310)<34&&me.y<40)ugEnter()};
  draw=function(){if(UG.on){ugDraw();return}_d()};
  allActs=function(){if(UG.on){const a=[];ugActs(a);a.push(['画粉笔',ugChalk]);return a}
-  const o=_a();if(!inside&&!me.car&&!me.riding)manholes().forEach(([x,y],i)=>{if(Math.hypot(x-me.x,y-me.y)<34)o.unshift(['撬开排水孔',()=>ugDrop(i)])});if(ugCrypt()&&!known.ug_open&&Math.hypot(me.x-310,me.y-50)<70)o.push(count('ug_seal')?['把铜印按进浮雕',()=>{known.ug_open=1;sfx&&sfx('hit');note('铜印严丝合缝地嵌了进去。石壁深处传来链条声，浮雕缓缓沉下，露出一条往下的通道。',6);save()}]:['摸石壁浮雕',()=>note('墙上刻着一口钟，钟上缠着一条蛇。正中有个凹槽，形状像一枚印章。',5)]);return o};
+  const o=_a();if(!inside&&!me.car&&!me.riding)manholes().forEach(([x,y],i)=>{if(Math.hypot(x-me.x,y-me.y)<34){if(MHO[i]){o.unshift(['下去排水孔',()=>ugDown(i)]);if(corpseCarry)o.unshift(['把尸体丢下去',()=>ugDump(i)])}else o.unshift(['撬开排水孔',()=>ugDrop(i)])}});if(ugCrypt()&&!known.ug_open&&Math.hypot(me.x-310,me.y-50)<70)o.push(count('ug_seal')?['把铜印按进浮雕',()=>{known.ug_open=1;sfx&&sfx('hit');note('铜印严丝合缝地嵌了进去。石壁深处传来链条声，浮雕缓缓沉下，露出一条往下的通道。',6);save()}]:['摸石壁浮雕',()=>note('墙上刻着一口钟，钟上缠着一条蛇。正中有个凹槽，形状像一枚印章。',5)]);return o};
  const _r=drawRoom;drawRoom=function(){_r();if(!ugCrypt())return;
   box(270,0,80,46,'#3e382f');box(266,0,4,50,'#6a6152');box(350,0,4,50,'#6a6152');
   if(known.ug_open){for(let i=0;i<5;i++)box(276+i*2,40-i*9,68-i*4,7,i%2?'#3a342b':'#554d40');box(282,0,56,6,'#000')}
@@ -5816,9 +5875,7 @@ function devilDown(c){noCopT=t+.3;SANC.devil=0;SANC.body=0;SANC.lit=0;SANC.on=[]
  if(c.heal>0){g.strokeStyle='#6fe08a';g.lineWidth=4;g.beginPath();g.arc(c.x,c.y,40+Math.sin(t*12)*4,0,7);g.stroke()}
  if(dk){const gr=g.createRadialGradient(me.x,me.y,60,me.x,me.y,210);gr.addColorStop(0,'rgba(5,8,10,0)');gr.addColorStop(1,'rgba(5,8,10,'+Math.min(.93,SANC.dark*.5)+')');g.fillStyle=gr;g.fillRect(-50,-50,860,740)}}}
 
-function wandChoice(){const own=known.wands||{},ks=Object.keys(WANDS);
- if(ks.every(k=>own[k])){coins+=500;note('五支魔杖你都拿过了。魔鬼丢给你一袋金币 +500',6);save();return}
- openPanel('魔鬼的赠礼','<p>“赢了就是赢了。五支杖，挑一支吧。”</p>'+ks.map(k=>'<div class="row"><span><b>'+WANDS[k].n+'</b>'+(own[k]?' · 已拿过':'')+'<br>'+WANDS[k].d+'</span><button '+(own[k]?'disabled':'onclick="pickWand(\''+k+'\')"')+'>选择</button></div>').join(''))}
+
 function pickWand(k){if(!add(bag,'wand_'+k)){note('背包放不下，腾个位置再选',3);return}known.wands=known.wands||{};known.wands[k]=1;closePanel();note('得到'+WANDS[k].n+'。它该回到哪尊石像，《五杖录》里写着。',6);save()}
 {const _wt=witchThink;witchThink=function(n,dt){if(n.friend)return false;const c0=n.cool,r=_wt(n,dt);if(!r||!n.wv)return r;
  if(c0<=0&&n.cool>0&&n.cm)n.cool*=n.cm;n.xt=(n.xt===undefined?2:n.xt)-dt;
@@ -5903,6 +5960,9 @@ function drawSanct(){for(let j=0;j<16;j++)for(let i=0;i<19;i++)box(i*40,j*40,40,
  drawStar();BRZ.forEach(([x,y],i)=>{box(x-14,y-6,28,20,'#2c2721');dot(x,y+18,3,WANDS[BK[i]].col);if(SANC.lit&&SANC.on&&SANC.on[i]){const f=1+Math.sin(t*9+i)*.15;glow(x,y-14,70,.35);dot(x,y-14,9*f,'#ff9a3a');dot(x,y-16,5*f,'#ffe08a')}});
  for(const h of DZ){const k=1-h.t/h.t0;g.globalAlpha=.3+.25*Math.sin(t*30)**2;dot(h.x,h.y,h.r,h.gold?'#e0b02a':'#e0302a');g.globalAlpha=1;g.strokeStyle='#ff6a5a';g.lineWidth=3;g.beginPath();g.arc(h.x,h.y,h.r*k,0,7);g.stroke()}
  box(350,616,60,14,'#8a8270');text('▲ 回上层',380,606,10,'#ffe9a8');glow(380,220,200,.12)}
+// ═══ 30-witch-bank-patch.js ═══ 函数: syncDoors bkSpotted bkSeenBy giveCard bkHitSeen civFP civBrawl civStart bkOpen toQuick swipeGuard bkKO mgrWalk bkRelock …共16个
+// ⚠ 本文件内的覆盖补丁(改写前面文件里的函数): icHit(原:13-police-npc.js) use(原:05-corpses-reactions.js) allActs(原:09-interact-context.js) update(原:13-police-npc.js) icUpdate(原:12-gang-board.js) kpP(原:22-fishart-bank-pets.js) bgTick(原:22-fishart-bank-pets.js) bankSteal(原:22-fishart-bank-pets.js) context(原:08-east-shops-cars.js) drawBankStealth(原:22-fishart-bank-pets.js) searchCorpse(原:05-corpses-reactions.js) syncDoors(原:30-witch-bank-patch.js) bankCalm(原:06-bank-heist.js) damage(原:05-corpses-reactions.js) npcSwing(原:18-owners-plants.js) homeActs(原:03-home-npc-ai.js) giveCard(原:30-witch-bank-patch.js) updateActs(原:14-update-actions.js)
+// ⚠ 本文件的函数会被后面文件覆盖，改之前查 INDEX.md「覆盖补丁表」: syncDoors→30-witch-bank-patch.js giveCard→30-witch-bank-patch.js
 /* ===== 图书馆：女巫与魔杖 ===== */
 BOOKS.ritual={title:'《地下的契约》',blurb:'圣母院底下的事。老人们代代口传，这里照着记下。',pages:[
 '【锁与钥匙】\n传说圣母院有两把锁：一把在钟楼的门上，一把在大殿正中的八角星地砖下。\n\n开锁的钥匙，睡在墓室左边下面那口棺里，攥在一具骨架手中。老人们说：钥匙认的是握它的手，不认口袋。光是拿到不行，要把它握在手里，走到锁前，亲手去转。',
@@ -6119,7 +6179,7 @@ BOOKS.guide.pages=[
 `第五章 · 赚钱
 
 【委托】和店主聊天会涨好感，熟了就能接委托：送东西、带东西来、去某个地方看看、击退坏人。
-【钓鱼】买了鱼竿去河边钓，鱼可以卖钱。浮标变红“!”时按工具键提竿，然后按住收线、松手放线：张力指针别冲进红区（会断线），也别松太久（鱼会吐钩）。鱼要冲刺时浮标会先抖一下，那时候松手！
+【钓鱼】买了鱼竿去河边钓，鱼可以卖钱。河里多是鲫鱼鲤鱼，湖里才有鳟鱼和金鳞鱼；鲶鱼很沉、指针反应慢，鳗鱼会乱扭。浮标变红“!”时按工具键提竿，然后按住收线、松手放线：指针留在绿区鱼才会靠近，灰区没进展，红区会倒退，拉满会断线。越稀有的鱼绿区越窄。鱼要冲刺时浮标会先抖一下，那时候松手！
 【种植】种花种菜，收成后卖掉。
 【拳击赛】健身房可以看对手战绩并下注，赢了拿双倍。
 【银行】存款每天有利息，也能贷款。身上钱太多，被打晕会丢。`,
@@ -6233,7 +6293,7 @@ function copDoors(dt){if(!inside||inside.name!=='银行')return;
  syncDoors()}
 {const _icu2=icUpdate;icUpdate=function(dt){_icu2(dt);try{copDoors(dt)}catch(e){}}}
 {const _bcd=bankCalm;bankCalm=function(){_bcd();for(const d of BKDOORS){d.cop=0;d.op=doorOk(d)?1:0}}}
-
+// ═══ 31-street-party-race.js ═══ 函数: 
 /* =====================================================================
    新增内容：星期几 · 民族广场街头派对（周五、周六夜）· 车手亚历克斯（5 条赛道/赌注/声望）· 塞纳河斜坡飞跃
    ===================================================================== */
@@ -6388,12 +6448,12 @@ window.bgmRace=function(B){const sp=60/150/4,bar=bgmStep%4,R=[38,38,41,36][bar];
 window.bgmExtra=function(){if(race&&race.st!=='done')return'race';if(partyNear)return'party';return null};
 
 /* DJ 对话 + 人物装饰 */
-const DJL=['DJ：周五、周六晚上，民族广场，不见不散。','DJ：想找刺激？修车厂旁边的亚历克斯，随时奉陪。他的赌注一赔一。','DJ：塞纳河边那些黄黑条纹的斜坡看到了吗？时速 85 以上冲上去，能飞过河。','DJ：别在舞池里动手，我们这边的人比警察多。','DJ：今晚的曲子，是我昨晚在河边想出来的。'];
+const DJL=['DJ：周五、周六晚上，民族广场，不见不散。','DJ：想找亚历克斯比车？他整天开着橙色跑车满城兜。把他的车逼停，他就会下车。','DJ：塞纳河边那些黄黑条纹的斜坡看到了吗？时速 85 以上冲上去，能飞过河。','DJ：别在舞池里动手，我们这边的人比警察多。','DJ：今晚的曲子，是我昨晚在河边想出来的。'];
 let djI=0;
 const _dnp=drawNpc;
 drawNpc=function(n){_dnp(n);if(!n||n.hp<=0||n.inb>0)return;
  if(n.role==='dj'&&!SIL){const x=n.x,y=n.y;g.strokeStyle='#15151a';g.lineWidth=2.4;g.beginPath();g.arc(x,y-14,9,Math.PI,0);g.stroke();dot(x-9,y-12,3.4,'#e33');dot(x+9,y-12,3.4,'#e33');text('DJ',x,y-34,12,'#ffd24f')}
- else if(n.id2==='racer'&&!SIL){text('🏁 亚历克斯',n.x,n.y-30,12,'#ffb347')}};
+ };
 
 /* ---------------------------------------------------------------- 二、河边斜坡 */
 const RAMPS=[],RL=64,RW=50;
@@ -6515,12 +6575,32 @@ function pickRoute(){const top=me.car?carSpec(me.car).top:300,c=ROUTES.filter(r=
 /* 亚历克斯与他的车 */
 function mkParked(){const S=roadPt(RP.x,RP.y);if(!S)return null;const A=NODES[S.edge[0]],B=NODES[S.edge[1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,
   x=S.x-uy*66,y=S.y+ux*66+40;
- return{x,y,ang:Math.atan2(uy,ux)+Math.PI,spd:0,type:'sport',max:0,reckless:false,col:'#12161c',park:1e9,stun:0,ghost:0,wait:0,hits:0,traffic:true,sw:1,a:S.edge[0],b:S.edge[1],nx:S.edge[0],s:0,off:66,racer:1,show:1}}
-function racerCheck(dt){if((racerCheck.t=(racerCheck.t||0)-dt)>0)return;racerCheck.t=3;if(inside||race)return;
+ return{x,y,ang:Math.atan2(uy,ux)+Math.PI,spd:0,type:'sport',max:0,reckless:false,col:'#ff6a1a',alex:1,park:1e9,stun:0,ghost:0,wait:0,hits:0,traffic:true,sw:1,a:S.edge[0],b:S.edge[1],nx:S.edge[0],s:0,off:66,racer:1,show:1}}
+/* 亚历克斯的专属造型：橙黑赛车夹克、反戴黑帽、墨镜、赛车手套 */
+const ALEX=CIVLOOKS.push({skin:'#d9a27a',hair:'#1a1410',hs:'short',bd:1.1,top:'#ff6a1a',t:'leather',pants:'#16161c',shoe:'#f4f1ea',
+ body(b){box(-9*b,-9,3.2,17,'#111');box(9*b-3.2,-9,3.2,17,'#111');box(-.8,-9,1.6,17,'#f4f1ea');box(2.4,-6,4,3,'#ffd24f');box(-9*b-1,6,3.5,3,'#111');box(9*b-2.5,6,3.5,3,'#111')},
+ head(b){poly('#111',[[-9,-18.6],[-8,-22.4],[0,-24],[8,-22.4],[9,-18.6]]);box(-3.5,-20.2,7,2.2,'#111');dot(0,-23.4,1.2,'#ff6a1a');box(-6.4,-16,5.4,2.8,'#0c0c10');box(1,-16,5.4,2.8,'#0c0c10');box(-1,-15.4,2,1,'#0c0c10');box(-5.6,-15.6,1.6,.8,'rgba(255,255,255,.5)')}})-1;
+/* 亚历克斯开车兜风：把他的车逼停，他才会下车 */
+const RD={car:null,stop:0,hold:0,cd:15};
+function rdTick(dt){if(inside||race)return;const c=RD.car;
+ if(c&&(!cars.includes(c)||me.car===c||c.hp<=0)){RD.car=null;RD.stop=0;return}
+ if(c&&!RD.stop){const near=me.car&&dist(me.car,c)<95;
+  RD.hold=near&&((c.spd||0)<20||c.stun>0)?RD.hold+dt:Math.max(0,RD.hold-dt*2);
+  if(RD.hold>1.3){RD.stop=1;RD.hold=0;c.traffic=false;c.spd=0;c.show=1;
+   const p=freeSpot(c.x+Math.cos(c.ang+1.57)*40,c.y+Math.sin(c.ang+1.57)*40),rn=spawn('civ',p[0],p[1]);rn.id2='racer';rn.look=ALEX;rn.hx=p[0];rn.hy=p[1];rn.ph=0;
+   rn.say=pick(['喂！会不会开车？','你堵我干嘛？','想打架，还是想比一场？']);rn.bark=3;note('亚历克斯骂骂咧咧地下车了。走过去跟他说话',4)}
+  return}
+ if(c&&RD.stop){if(dist(me,c)>700){cars.splice(cars.indexOf(c),1);const rn=npcs.find(n=>n.id2==='racer');if(rn)npcs.splice(npcs.indexOf(rn),1);RD.car=null;RD.stop=0;RD.cd=30}return}
+ if((RD.cd-=dt)>0)return;RD.cd=8;
+ const rn=npcs.find(n=>n.id2==='racer'),sc=cars.find(o=>o.show);
+ if(!rn||rn.hp<=0||!sc||dist(me,sc)<650||Math.random()<.3)return;
+ npcs.splice(npcs.indexOf(rn),1);cars.splice(cars.indexOf(sc),1);
+ const nc=newCar(true);Object.assign(nc,{col:'#ff6a1a',alex:1,rd:1,reckless:false});cars.push(nc);RD.car=nc}
+function racerCheck(dt){rdTick(dt);if((racerCheck.t=(racerCheck.t||0)-dt)>0)return;racerCheck.t=3;if(inside||race)return;
  let rn=npcs.find(n=>n.id2==='racer');
- {const pc=mkParked();RC.home=pc?{x:pc.x,y:pc.y}:{x:RP.x,y:RP.y}}      // 车手的活动中心 = 他那辆车
- if(!rn){if(RC.dead&&t<RC.dead+60)return;const p=freeSpot(RC.home.x+42,RC.home.y);rn=spawn('civ',p[0],p[1]);rn.id2='racer';rn.look=7;rn.hx=p[0];rn.hy=p[1];rn.ph=0}
- if(!race&&!cars.some(c=>c.show)){const c=mkParked();if(c&&!blocked(c.x,c.y,14))cars.push(c)}
+ {const pc=mkParked();RC.home=RD.car&&RD.stop?{x:RD.car.x,y:RD.car.y}:pc?{x:pc.x,y:pc.y}:{x:RP.x,y:RP.y}}      // 车手的活动中心 = 他那辆车
+ if(!rn){if(RD.car||RC.dead&&t<RC.dead+60)return;const p=freeSpot(RC.home.x+42,RC.home.y);rn=spawn('civ',p[0],p[1]);rn.id2='racer';rn.look=ALEX;rn.hx=p[0];rn.hy=p[1];rn.ph=0}
+ if(!race&&!RD.car&&!cars.some(c=>c.show)){const c=mkParked();if(c&&!blocked(c.x,c.y,14))cars.push(c)}
  if(!rn.hp||rn.hp<=0)RC.dead=t}
 /* 声望带来的赌注 */
 const RBETS=[0,20,50,100,200,500];
@@ -6563,7 +6643,7 @@ function raceStart(B,bet){
  cars=cars.filter(o=>!(o.traffic&&Math.hypot(o.x-gx,o.y-gy)<260&&!o.show)&&!o.show&&!o.racer);
  coins-=bet;known.rcBet=bet;RC.last=R.id;RC.next=null;hunger=Math.max(0,hunger-4);
  const top=carSpec(c).top;
- const ai={hp:CARS.sport.hp,x:gx+lx,y:gy+ly,ang,spd:0,type:'sport',max:0,reckless:false,col:'#12161c',park:0,stun:0,ghost:1e9,wait:0,hits:0,traffic:false,police:false,racer:1,i:1,lat:0,latT:0,lt:0,v:0,stk:0,pass:0,ramT:0,ramCd:3,blk:0};
+ const ai={hp:CARS.sport.hp,x:gx+lx,y:gy+ly,ang,spd:0,type:'sport',max:0,reckless:false,col:'#ff6a1a',alex:1,park:0,stun:0,ghost:1e9,wait:0,hits:0,traffic:false,police:false,racer:1,i:1,lat:0,latT:0,lt:0,v:0,stk:0,pass:0,ramT:0,ramCd:3,blk:0};
  cars.push(ai);
  c.x=me.x=gx-lx;c.y=me.y=gy-ly;me.dir=c.ang=c.va=ang;c.v=0;c.drift=false;pedal.gas=pedal.brake=false;
  const vmax=cl(top*(.87+.03*R.star),R.jump?310:200,440);
@@ -6720,7 +6800,7 @@ function nanGuard(){
  if(typeof gang==='object'&&gang)gang.debt=fin(gang.debt,0)}
 update=function(dt){_upd(dt);nanGuard();guard(()=>{partyTick(dt);racerCheck(dt);raceTick(dt);buskCheck(dt)},'新功能')};
 const _dw=drawWorld;
-drawWorld=function(){_dw();guard(()=>{drawRamps();drawStage();drawPoster();drawRaceWorld();drawFx();if(!inside){const pk=cars.find(c=>c.show);}},'新绘制')};
+drawWorld=function(){_dw();guard(()=>{drawRamps();drawStage();drawPoster();drawRaceWorld();drawFx();},'新绘制')};
 const _draw=draw;
 draw=function(){_draw();guard(drawRaceHUD,'比赛界面')};
 /* 阻挡：舞台、亚历克斯的车 */
@@ -6772,7 +6852,8 @@ function bkSlot(n,a){const T=BKT[n.bk][bkTune(n.bk)],bar=Math.floor(a.step/T.S)%
   case'tg':if(s===0||s===4)bass(1.6,.11);else if(s===2||s===6)chord(1,.8,.08);break;
   case'pk':if(s===0)bass(1.6,.11);else if(s===2)chord(1,.9,.08);break}
  const m=T.mel[bar][s];if(m){if(ac)bkAcc(m,t0,T.ml*sp,.1,d);else bkPluck(m,t0,.6,d)}
- a.t+=sp;a.step++}
+ a.t+=sp;a.step++;
+ if(n.fl&&a.step>=T.S*8){if(--n.fl.songs>0){const B=known.bk;B[n.bk]=(B[n.bk]+1)%3;a.step=0}else n.fl.end=1}}
 const BKA=new Map();
 /* 听得到的范围 = 屏幕半对角线（上限 700）：看不到的艺人就听不到 */
 function buskHR(){const v=view();return Math.max(280,Math.min(700,Math.hypot(W,H)/v.z/2))}
@@ -6799,8 +6880,16 @@ function buskWalk(n,dt){
   n.pts=route(nodeNear(n.x,n.y),nodeNear(tg[0],tg[1])).map(i=>({x:NODES[i][0]+rnd(-14,14),y:NODES[i][1]+rnd(-14,14)}));if(!n.pts.length){n.rest=4;return}n.stk=0}
  const p=n.pts[0];if(Math.hypot(n.x-p.x,n.y-p.y)<18){n.pts.shift();if(!n.pts.length){n.rest=rnd(14,32);n.dir=null}return}
  n.dir=0;if(walkTo(n,p.x,p.y,n.spd,dt))n.stk=0;else if((n.stk=(n.stk||0)+dt)>4){n.pts=null;n.rest=2}}
+function buskFollow(n,dt){const d=dist(n,me);n.dir=null;
+ if(d>360){const p=freeSpot(me.x-40,me.y+40);n.x=n.hx=p[0];n.y=n.hy=p[1];return}
+ if(d>64){n.dir=0;walkTo(n,me.x,me.y,d>200?190:me.moving?140:80,dt)}}
+function buskFollowEnd(n){const f=n.fl;n.fl=null;n.pts=null;n.dir=null;n.rest=rnd(3,8);
+ if(f&&(f.end||f.t<=0)){n.say=pick(['演完啦，谢谢！','Merci beaucoup！','下一站，继续逛～']);n.bark=3;note(BKI[n.bk]+' '+BKN[n.bk]+'演完了，向你鞠了一躬，继续逛街去了',4)}}
 const _thk2=think;
 think=function(n,dt){
+ if(n.id2==='busk'&&n.fl){
+  if(n.angry||n.fleeT>0||n.fight>0||n.fl.end||(!inside&&(n.fl.t-=dt)<=0))buskFollowEnd(n);
+  else if(!(n.freeze>0)&&!(n.phone>0)){n.cool-=dt;n.wt-=dt;n.act=null;if(n.bark>0)n.bark-=dt;if(inside)n.dir=null;else guard(()=>buskFollow(n,dt),'街头艺人跟随');return}}
  if(n.id2==='busk'&&!n.angry&&!(n.fleeT>0)&&!(n.freeze>0)&&!(n.phone>0)&&!(n.fight>0)){n.cool-=dt;n.wt-=dt;n.act=null;if(n.bark>0)n.bark-=dt;guard(()=>buskWalk(n,dt),'街头艺人');return}
  return _thk2(n,dt)};
 function buskSpot(lo,hi){const c=NODES.filter((p,i)=>{const d=Math.hypot(p[0]-me.x,p[1]-me.y);return d>lo&&d<hi&&ADJ[i].length&&!blocked(p[0],p[1],14)});return c.length?pick(c):null}
@@ -6827,11 +6916,101 @@ context=function(){const o=_ctx3();if(inside||race||me.car)return o;
   o.push([BKI[k]+' 给'+BKN[k]+'小费 10 金币（换一首）',()=>{if(coins<10){note('金币不够');return}
    coins-=10;const B=known.bk||(known.bk={g:0,a:0});B[k]=(B[k]+1)%3;const a=BKA.get(b);if(a&&AC){a.step=0;a.t=AC.currentTime+.2}
    b.say=pick(['谢谢！这首送你～','来，换个调子！','Merci, monsieur！','好耳朵！']);b.bark=2.8;note('♪ 换了一首：《'+BKT[k][B[k]].n+'》',4);save()}]);
-  if(buskCheck.nt===undefined||t>buskCheck.nt){buskCheck.nt=t+25;note(BKI[k]+' '+BKN[k]+'正在演奏《'+nm+'》，给点小费他会换一首',4)}}
+  if(!b.fl&&!b.angry&&!(b.fleeT>0)&&!(b.fight>0))o.push([BKI[k]+' 付 50 金币，请'+BKN[k]+'跟着你演奏两首',()=>{if(coins<50){note('金币不够');return}
+   coins-=50;b.fl={songs:2,t:75};b.pts=null;b.rest=0;const a=BKA.get(b);if(a&&AC){a.step=0;a.t=AC.currentTime+.2}
+   b.say=pick(['好嘞，我跟着你走～','Avec plaisir！','带路吧，我来配乐！']);b.bark=2.8;note('♪ '+BKN[k]+'跟着你，演奏《'+BKT[k][bkTune(k)].n+'》等两首',4);save()}]);
+  if(buskCheck.nt===undefined||t>buskCheck.nt){buskCheck.nt=t+25;note(BKI[k]+' '+BKN[k]+'正在演奏《'+nm+'》，小费 10 换一首，50 请他跟着你演奏',4)}}
  return o};
 window.__nx={BKT,BKA,buskSched,RAMPS,ROUTES,buildRoute,get race(){return race},openRace,raceStart,partyOn,RC,pickRoute,raceArrowPts};
 })();
-
 </script>
 
-<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}</script></body></html>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}/* 亚历克斯的专属跑车：橙色车身、两条黑色赛车条纹、尾翼 */
+{const _dc=drawCar;drawCar=function(c2,x=c2.x,y=c2.y){_dc(c2,x,y);if(!c2||!c2.alex)return;const k=CARS[c2.type]||CARS.sport,hl=k.l/2,hw=k.w/2;
+ g.save();g.translate(x,y);g.rotate(c2.ang);box(-hl+2,-4.5,k.l-4,3,'#111');box(-hl+2,1.5,k.l-4,3,'#111');box(-hl-4,-hw-1,4,k.w+2,'#111');box(-hl-1,-hw+2,3,2,'#111');box(-hl-1,hw-4,3,2,'#111');box(hl-3,-hw+1,2,3,'#fff6c0');box(hl-3,hw-4,2,3,'#fff6c0');g.restore()}}
+/* ===== 叙事重写 + 线索笔记本 ===== */
+BOOKS.welcome={title:'一封没有署名的信',pages:[
+`雨停的那天晚上，你在北站下车。口袋里有几枚硬币，一把公寓小屋的钥匙，还有一封没有署名的信。
+
+信纸发黄，只写了一句话：
+“钟下睡着守护者，石下睡着魔鬼。想知道你为什么会来，去图书馆找守钟人的账本。”
+
+你不认识写信的人。但寄信地址，是圣母院。`,
+`这座城白天卖面包和花，晚上卖别的东西。
+桥下有人收来路不明的货，警察局的公告栏贴着永远抓不完的名字，老人们说地底下还有另一个巴黎。
+
+你可以当个守规矩的好邻居，也可以在街头混出名声。没人会替你选。
+你听到的每一句闲话、读到的每一页书，都会记进任务里的“线索笔记本”。`,
+`【怎么动】按住屏幕拖动走路；快速点两下、第二下不放开再拖，就是跑。朝门走就进门，往门口走就出门。
+【右下角】圆形按钮是你手里的东西，点一下使用；快速点两下再上下拖，换工具。
+【动作键】走近人和东西，上方会出现动作键。走到路人身边能“打听消息”。
+【右上角】点地名打开菜单。“任务”里有线索笔记本。
+
+第一步：出门，去图书馆（9 点到 20 点开门）。`]};
+BOOKS.story={title:'《第七盏路灯》',blurb:'铁塔广场的老点灯人，和一个再也没回来的姑娘。',pages:[
+`铁塔广场东边有十二盏路灯。第七盏不对劲：天黑了它不亮，有人站到它底下，它才亮。
+
+点灯人莫里斯修了四十年灯，从来不碰第七盏。每次路过，他都抬一下帽子。
+有个混混问他在跟谁打招呼。老头说：“跟底下那个。”`,
+`1956 年冬天，拉小提琴的诺拉在那盏灯下等一个人。等到半夜，灯亮了，她也不见了。只留下琴盒和三枚硬币。
+
+警察结案写的是“离家出走”。可莫里斯在笔记里写：灯杆底座的铁盖是热的，像刚有人从下面爬上来。`,
+`莫里斯退休那天，把油壶挂在灯杆上，再也没回来。
+后来翻他笔记的人，在最后一页看见一张草图：十二盏路灯连成一条线，指向东边的西堤岛。
+
+线的尽头，是圣母院。`]};
+BOOKS.underparis={title:'《地底巴黎》',blurb:'下水道工人、拾荒者和夜班司机讲的故事，没人敢全信。',pages:[
+`【白鳄鱼】下水道的工人说，七十年代有个有钱人把小鳄鱼冲进马桶。它在黑水里长大，变成白的，眼睛也瞎了。
+工人们下井前会往水里扔一块面包。他们说，这样它就知道你不是来找它的。`,
+`【末班车】凌晨一点之后，地铁偶尔会多出一班车。车厢里坐满了人，都穿着旧衣服，谁也不说话。
+司机都知道规矩：别上车，也别回答车上的人问你几点了。`,
+`【骨头厅】城南的采石洞里堆着几百万具遗骨，墙是用头骨砌的。
+拾荒者说，走进去要带粉笔和线。在那下面，地图没用，你只能相信自己留下的记号。`]};
+BOOKS.streetlog={title:'《一个巡警的夜班笔记》',blurb:'从警察局失物箱里捡来的本子，字迹潦草。',pages:[
+`三月二日。又去黑市那条巷子。那个叫汤姆的人笑着给我递烟。他只跟街上有名气的人做生意，我这种穿制服的，连他的后门在哪都不知道。`,
+`三月九日。银行的保安卡又丢了一张。听说没卡的人进不了里面那几扇门。我怀疑有人在偷卡，不是在偷钱。`,
+`三月十五日。夜里有人拿万能钥匙开民宅的门，杂货店就有卖。屋里的人睡得有深有浅，吵醒一个就完蛋。
+这个本子我不交上去了。有些事，记下来就够了。`]};
+{const z=LIB_ZONES;z[0].books=z[0].books.filter(b=>b!=='handbook');z.find(q=>q.id==='hist').books.unshift('underparis');z.find(q=>q.id==='city').books.push('streetlog')}
+BOOKS.racer={title:'《橙色跑车》',blurb:'修车厂旁边那个不肯停车的人。',pages:[
+`南城修车厂的人都认识亚历克斯。他十六岁偷了第一辆车，十八岁开着它从塞纳河的斜坡上飞了过去。
+
+那天车上还坐着他哥哥卢卡。车落地了，卢卡没有。警察在河里找了三天，只捞上来一只鞋。`,
+`从那以后，亚历克斯就不肯停车。白天他开着那辆橙色跑车满城兜，晚上也兜。修车厂的老板说，他不是在开车，是在找人。
+
+有人半夜在河边看见过一辆没开灯的车，跟在他后面跑了整整一条街，然后就不见了。`,
+`想跟他说话，别站在路边招手，他不会停。
+你得开车堵住他，逼他踩刹车。他会骂骂咧咧地下车，看看是谁这么不要命。
+
+如果你敢跟他比一场，他会把你当成自己人。听说他赢了的人，能听到卢卡的事。`]};
+LIB_ZONES.find(q=>q.id==='city').books.push('racer');
+const CLUES={
+racer:['《橙色跑车》','亚历克斯开着橙色跑车满城兜。开车堵住他，逼他停车，他才会下车说话。'],
+g_racer:['路人','有辆橙色跑车整天在城里乱窜，开车的是修车厂的亚历克斯。'],
+letter:['一封信','钟下睡着守护者，石下睡着魔鬼。去图书馆找守钟人的账本。'],
+lamp:['《第七盏路灯》','十二盏路灯连成一条线，指向圣母院。'],
+key:['《地下的契约》','开锁的钥匙握在墓室左下那口棺里的骨架手中。要握在手里亲手去转。'],
+five:['《石下的五个人》','五尊石像围着圣母院连成五角星，每个人都在等自己的杖回来。'],
+staff:['《五杖录》','木杖和玉杖的主人不会攻击你；银、金、骨三支要打赢才拿得到。'],
+under:['《地底巴黎》','往地底下走要带粉笔和线，地图没用。'],
+tom:['巡警笔记','黑市的汤姆只和街头声望高的人做生意。'],
+card:['巡警笔记','银行里面的门要保安卡。卡要拿在手上，到门前刷。'],
+g_witch:['路人','女巫花园在城里，是个围着篱笆的小公园。晚上最好别一个人去。'],
+g_luna:['路人','画画的露娜每天去的地方都不一样，心情不好时爱去贫民窟画墙。'],
+g_fight:['路人','街上有些人会还手。他们出拳前会往后拉，那时候退一步就能躲开。'],
+g_gym:['路人','健身房的拳击赛能下注，先看看对手的战绩。'],
+g_seed:['路人','黑市老板只把好东西交给熟人。多去几次，他会给你点“种子”。'],
+g_wizard:['路人','瀑布边住着个老魔法师，听说他在找写守钟人账本的那个人。'],
+g_fish:['路人','河里多是鲫鱼鲤鱼，湖里才钓得到鳟鱼和金鳞鱼。'],
+g_bank:['路人','钱别带太多在身上，被打晕了会丢。银行还有利息。']};
+const BOOK_CLUE={story:['lamp'],ritual:['key'],witch:['five'],wands:['staff'],underparis:['under'],racer:['racer'],streetlog:['tom','card']};
+function addClue(id){known.clues=known.clues||[];if(!CLUES[id]||known.clues.includes(id))return false;known.clues.push(id);note('📓 新线索：'+CLUES[id][1],5);return true}
+setTimeout(()=>{try{if(!known.clues)known.clues=[];if(!known.clues.includes('letter'))known.clues.push('letter')}catch(e){}},1500);
+setInterval(()=>{try{for(const b in BOOK_CLUE)if(known['book_'+b])BOOK_CLUE[b].forEach(addClue)}catch(e){}},1000);
+{const _al=allActs;allActs=function(){const o=_al();try{if(!inside&&!me.car){const n=npcs.find(c=>c.k==='civ'&&!(c.dead||c.down||c.ko||c.hp<=0)&&Math.hypot(c.x-me.x,c.y-me.y)<50);
+ if(n)o.push(['打听消息',()=>{if(n.tipDay===day){note('路人：我知道的都跟你说了。',3);return}n.tipDay=day;const left=Object.keys(CLUES).filter(k=>k[0]==='g'&&!(known.clues||[]).includes(k));
+  if(!left.length||Math.random()<.3){note('路人：'+['我什么都没看见。','别问我，我只是路过。','最近晚上别去河边。'][Math.random()*3|0],3);return}addClue(left[Math.random()*left.length|0])}])}}catch(e){}return o}}
+{const _ol=openLog;openLog=function(){_ol.apply(this,arguments);try{const c=(known.clues||[]).slice().reverse(),d=document.createElement('div');
+ d.innerHTML='<p><b>📓 线索笔记本</b>（'+c.length+' 条）</p>'+(c.length?c.map(k=>'<div class="row"><span><small>'+CLUES[k][0]+'</small><br>'+CLUES[k][1]+'</span></div>').join(''):'<p>还是空的。去图书馆读书，或走到路人身边“打听消息”。</p>');$('panel').append(d)}catch(e){}}}
+
+</script></body></html>
