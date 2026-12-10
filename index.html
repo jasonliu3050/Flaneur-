@@ -579,6 +579,35 @@ const FOODS={
  pbar:{n:'蛋白棒',p:20,c:22,f:8,price:8}};
 for(const id in FOODS)ITEMS[id]=Object.assign({type:'food',max:9,pack:1},FOODS[id]);
 const foodSat=w=>Math.round((4*w.p+4*w.c+9*w.f)/10);
+/* ===== 第2步：房间用途跟着家具走。新家具、手工材料、手工品、自己做的菜（必须在 load() 之前定义） ===== */
+Object.assign(ITEMS,{
+ stove:{n:'灶台',type:'furn',max:9,price:90,pack:1},
+ desk:{n:'书桌',type:'furn',max:9,price:60,pack:1},
+ easel:{n:'画架',type:'furn',max:9,price:70,pack:1},
+ workbench:{n:'工作台',type:'furn',max:9,price:80,pack:1},
+ cabinet:{n:'储物柜',type:'furn',max:9,price:50,pack:1},
+  cattree:{n:'猫爬架',type:'furn',max:9,price:80,pack:1},
+  doghouse:{n:'狗窝',type:'furn',max:9,price:70,pack:1},
+  fishtank:{n:'鱼缸',type:'furn',max:9,price:90,pack:1},
+ wood:{n:'木料',type:'goods',max:20,price:18,pack:3,mat:1},
+ cloth:{n:'布料',type:'goods',max:20,price:24,pack:3,mat:1},
+ paint:{n:'颜料',type:'goods',max:20,price:20,pack:2,mat:1},
+ c_carve:{n:'木雕摆件',type:'goods',max:20,price:0,pack:1,cs:14},
+ c_box:{n:'手工木盒',type:'goods',max:20,price:0,pack:1,cs:30},
+ c_doll:{n:'布偶',type:'goods',max:20,price:0,pack:1,cs:34},
+ c_wc:{n:'水彩小画',type:'goods',max:20,price:0,pack:1,cs:22},
+ c_oil:{n:'油画',type:'goods',max:20,price:0,pack:1,cs:52}});
+SHOPS['家具店'].push('stove','desk','easel','workbench','cabinet','wood','cloth','paint');
+/* 菜谱：几样食材合在一起，营养比例更均衡，总量也比原料多一成 */
+const DISH={
+ d_oat:['牛奶燕麦粥',{oats:1,milk:1,banana:1}],
+ d_chick:['烤鸡沙拉法棍',{chickleg:1,salad:1,baguette:1}],
+ d_tofu:['豆腐蔬菜蛋饭',{tofurice:1,salad:1,egg:1}],
+ d_lentil:['扁豆鸡蛋汤',{lentil:1,egg:1,bread:1}],
+ d_pud:['蛋奶面包布丁',{bread:1,egg:1,milk:1}],
+ d_tuna:['金枪鱼沙拉饭',{tuna:1,salad:1,tofurice:1}]};
+for(const id in DISH){const[n,ing]=DISH[id];let p=0,c=0,f=0,pr=0;for(const k in ing){const w=FOODS[k];p+=w.p*ing[k];c+=w.c*ing[k];f+=w.f*ing[k];pr+=w.price*ing[k]}
+ ITEMS[id]={type:'food',max:9,pack:1,n:'🍲'+n,p:Math.round(p*1.12),c:Math.round(c*1.12),f:Math.round(f*1.12),price:Math.round(pr*1.4)}}
 SHOPS['面包店']=['bread','baguette','croissant','painchoc'];
 SHOPS['烤鸡店']=['chickleg','chickhalf','chicksand','fries'];
 SHOPS['素食餐厅']=['salad','tofurice','lentil','wrap'];
@@ -1542,6 +1571,8 @@ function enter(h){h.cAlarm=0;me.thugN=0;{const ts=h.name===VILLA?[]:npcs.filter(
  if(h.name==='公寓小屋')ensureGuitar();if(h.home)homeInit(h);me.enterSeen=seenEnter();ic=[];icT=me.enterSeen?3+Math.random()*2:0;inside=h;yard=false;vault=false;if(h.name==='银行')bankCalm();me.x=h.name==='银行'?BKD.dx:h.name==='图书馆'?LIBW/2:(h.home?h.rw/2:SZ[h.name]?SZ[h.name].w/2:180);me.y=h.name==='银行'?BKD.H-77:h.name==='图书馆'?LIBH-40:(h.home?h.rh-40:SZ[h.name]?SZ[h.name].h-40:280);cr=false;if(BIG[h.name]){me.x=BIG[h.name].w/2;me.y=BIG[h.name].h-40}bullets=[];note(h.name===VILLA?'保镖打量了你一眼，放你进去':'欢迎来到'+h.name);if(h.name===VILLA)villaEnter()}
 function leave(){if(!inside)return;hs=null;bkRelock();cr=false;if(inside&&inside.name==='银行'&&!vault&&me.bags){note('背着 '+me.bags+' 袋钱溜出了银行，回家放进储物箱才算数',5)}doorCd=t+1.2;const back=[...ic.filter(c=>c.thug&&c.src).map(c=>c.src),...(me.thugN>0&&me.thugSrc?me.thugSrc:[])];me.thugN=0;ic=[];me.enterSeen=false;me.noisy=false;me.x=inside.x+inside.w/2;me.y=inside.y+inside.h+(inside.name==='银行'?58:22);back.forEach(n=>{n.x=me.x+Math.random()*50-25;n.y=me.y+34;npcs.push(n)});inside=null;yard=false;vault=false;bullets=[];npcs.filter(n=>n.tame&&!(n.u&&ord[n.u.sq].m!=='follow')).forEach(n=>{n.x=me.x;n.y=me.y});save()}
 const key=()=>inside.name+(yard?':g':vault?':v':'');
+/* 兜底：第二段脚本加载前的第一帧也会用到 hpt（后面的同名函数会覆盖它） */
+function hpt(n,k){return k==='g'?{x:330,y:220}:k==='c'?{x:50,y:80}:{x:310,y:80}}
 const inZone=name=>{const z=zones.find(z=>z.name===name);return !inside&&inR(me.x,me.y,z)};
 const hour=()=>mins/60;
 const WDN=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'],wday=()=>((Math.floor(day)%7)+7)%7;
@@ -1999,8 +2030,11 @@ function driveMe0(dx,dy,m,dt){const c2=me.car,k=carSpec(c2);let v=c2.v;
  const drift=pedal.brake&&v>120&&Math.abs(turn)>.25;c2.drift=drift;
  if(pedal.gas&&!pedal.brake)v=Math.min(k.top,v+(v<0?380:k.acc)*dt);
  else if(pedal.brake)v=drift?Math.max(100,v-110*dt):v>0?Math.max(0,v-420*dt):Math.min(0,v+300*dt);
- else if(steering&&v<k.top*.4)v=Math.min(k.top*.4,v+k.acc*.6*dt);
- else v=Math.sign(v)*Math.max(0,Math.abs(v)-70*dt);
+ else{const cruise=k.top*.4;                       // 松开油门：慢慢减到巡航速度，然后一直保持，不会停；要停就踩刹车
+  if(v<0)v=Math.min(0,v+70*dt);
+  else if(v>cruise)v=Math.max(cruise,v-160*dt);
+  else if(steering||v>20)v=Math.min(cruise,v+k.acc*.6*dt);
+  else v=Math.max(0,v-70*dt)}
  if(steering){const rate=(drift?4.6:9)*(drift?1:1-.3*Math.abs(v)/430);
   c2.ang+=Math.max(-rate*dt,Math.min(rate*dt,turn))}
  c2.va+=angDiff(c2.ang,c2.va)*Math.min(1,(drift?1.6:11)*dt);
@@ -2038,13 +2072,13 @@ function context0(){const out=[];
   const mine2=npcs.find(n=>n.tame&&dist(n,me)<45);if(mine2)out.push([mine2.stay?'叫它跟上':'让它原地等',()=>{mine2.stay=!mine2.stay;bark(mine2,'汪！')}])}
  if(inside){const n=inside.name,mine=owned.includes(n);
   if(n===VILLA)return villaActs(out);
-  if(yard){if(dist(me,{x:20,y:220})<55)out.push(['回屋里',()=>{yard=false;me.x=290;me.y=220}])}
+  if(yard){if(dist(me,{x:20,y:220})<55)out.push(['回屋里',()=>{yard=false;{const q=hpt(inside.name,'g');me.x=q.x+(q.x>200?-40:40);me.y=q.y}}])}
   else if(n==='银行'?(me.y>BKD.H-60&&Math.abs(me.x-BKD.dx)<70):(me.y>RH()-80&&Math.abs(me.x-RW()/2)<60))out.push(['出门',leave]);if(SZ[n]&&!yard)szActs(n,out);
   if(mine){
-   if(!yard&&GARDEN.includes(n)&&dist(me,{x:330,y:220})<55)out.push(['去后花园',()=>{yard=true;me.x=40;me.y=220}]);
-   if(!yard&&dist(me,{x:50,y:80})<55)out.push(['打开储物箱',openStore]);
-   if((me.bags||0)>0){out.push(['放下',dropBags]);if(!yard&&dist(me,{x:50,y:80})<90)out.push(['放进储物箱',stashBags])}
-   if(!yard&&dist(me,{x:310,y:80})<55)out.push(['睡到早上',sleep]);
+   if(!yard&&GARDEN.includes(n)&&dist(me,hpt(n,'g'))<55)out.push(['去后花园',()=>{yard=true;me.x=40;me.y=220}]);
+   if(!yard&&dist(me,hpt(n,'c'))<55)out.push(['打开储物箱',openStore]);
+   if((me.bags||0)>0){out.push(['放下',dropBags]);if(!yard&&dist(me,hpt(n,'c'))<90)out.push(['放进储物箱',stashBags])}
+   if(!yard&&dist(me,hpt(n,'b'))<55)out.push(['睡到早上',sleep]);
    const pl=plants[key()]||[];if(yard)germTick(pl);let i=-1,bd=30;pl.forEach((p,k)=>{const d=dist(p,me);if(d<bd){bd=d;i=k}});
    if(i>=0){const p=pl[i],cp=CROPS[p.c],left=p.born+cp.days-(day+mins/1440);
     const pa=plantAge(p),pt=PLT[p.c]?PLT[p.c].t:[0,0,0,0,0,0];
@@ -2057,9 +2091,9 @@ function context0(){const out=[];
    {const gi=f.find(o=>o.id==='guitar'&&dist(o,me)<54);if(gi)out.push(['弹吉他',openGuitar])}
    if(j>=0)out.push(['收起家具',()=>{if(add(bag,f[j].id))f.splice(j,1);else note('背包满了');save()}]);
    if(f.some(o=>o.id==='board'&&dist(o,me)<60))out.push(['看任务板',openBoard]);
-   if(GARDEN.includes(n)===yard){const list=homePets[n]||=[];
-    if(pack.length&&list.length<8)out.push(['让'+DOGS[pack[0].breed].n+'住下',()=>{const pal=pack.shift(),d=npcs.find(o=>o.pal===pal);if(d)npcs.splice(npcs.indexOf(d),1);list.push(newPet('dog',pal.sex,ADULT,pal.breed));save()}]);
-    const p=list.find(p=>dist(p,me)<34);
+   if(GARDEN.includes(n)===yard||(homePets[n]||[]).some(petHere)){const list=homePets[n]||=[];
+    if(GARDEN.includes(n)===yard&&pack.length&&list.length<8)out.push(['让'+DOGS[pack[0].breed].n+'住下',()=>{const pal=pack.shift(),d=npcs.find(o=>o.pal===pal);if(d)npcs.splice(npcs.indexOf(d),1);list.push(newPet('dog',pal.sex,ADULT,pal.breed));save()}]);
+    const p=list.find(p=>petHere(p)&&dist(p,me)<34);
     if(p){const age=day-p.born,nm=petName(p);
      out.push(['摸摸'+p.sex+nm,()=>note(p.sex+nm+' · '+age+' 天大'+(age<ADULT?' · 还是宝宝':'')+(p.due!==undefined?' · 怀着宝宝':''),4)]);
      const mate=list.find(o=>o!==p&&o.type===p.type&&o.sex!==p.sex&&day-o.born>=ADULT&&o.due===undefined);
@@ -2101,7 +2135,7 @@ function context0(){const out=[];
   if(h.name===VILLA){const gt=villaGate();out.push(gt?['门卫拦着你',()=>note(gt,4)]:['进门',()=>enter(h)])}
   else if(price&&!owned.includes(h.name))out.push(['买房 '+price+' 金币'+(GARDEN.includes(h.name)?'（带花园）':''),()=>{if(coins<price){note('金币不够');return}coins-=price;owned.push(h.name);note(h.name+'是你的了');save()}]);
   else if(h.name==='黑市'&&!known.market)out.push(['敲敲旧仓库的门',()=>note('里面没人应声。也许该先找对人打听。',4)]);
-  else if(h.home&&!h.slum)out.push(count('lockpick')?['用万能钥匙开门（剩'+count('lockpick')+'）',()=>{take('lockpick');me.noisy=false;enter(h)}]:['门锁着',()=>note('门锁着。试试走到窗户旁边，挥拳打碎玻璃',4)]);
+  else if(h.home&&!h.slum)out.push(['门锁着',()=>note('门锁着。锁孔看起来不难对付，窗户也是一条路。',4)]);
   }
  return out}
 function allActs(){const o=context();if(!me.car)for(const c of corpseActs())o.push([/^(搬起|放下)$/.test(c[0])?c[0]+'尸体':c[0],c[1]]);return o}
@@ -2188,10 +2222,10 @@ function openShop(name,msg=''){const M=name==='黑市'?bmm():pm(),pr=id=>Math.ma
   b.querySelector('button').onclick=()=>{if(take(id)){coins+=CROPS[id].sell;openShop(name,'卖出'+CROPS[id].n)}};$('panel').append(b)}
  $('panel').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const id=b.dataset.buy,w=ITEMS[id];let m;
   if(coins<pr(id))m='金币不够';
-  else if((w.type==='gun'||w.type==='rod'||w.type==='melee'||w.type==='spray')&&count(id))m='你已经有了';
+  else if((id==='crowbar'||id==='lockpick'||w.type==='gun'||w.type==='rod'||w.type==='melee'||w.type==='spray')&&count(id))m='你已经有了';
   else{const got=w.type==='ammo'?addAmmo(id,w.pack):add(bag,id,w.pack||1);
    if(!got)m='背包放不下';else{coins-=pr(id);m='买到了'+w.n;
-    if((w.type==='gun'||w.type==='rod'||w.type==='melee'||w.type==='trap'||w.type==='spray'||w.type==='throw')&&!quick.includes(id)){const e=quick.indexOf(null);if(e>=0)quick[e]=id}}}
+    if((id==='crowbar'||id==='lockpick'||w.type==='gun'||w.type==='rod'||w.type==='melee'||w.type==='trap'||w.type==='spray'||w.type==='throw')&&!quick.includes(id)){const e=quick.indexOf(null);if(e>=0)quick[e]=id}}}
   openShop(name,m)})}
 function openStore(){const cells=(list,k)=>'<div class="grid">'+list.map((s,i)=>'<div class="cell" data-'+k+'="'+i+'">'+label(s)+'</div>').join('')+'</div>';
  openPanel('储物箱','<p>点一下就能搬到另一边。</p><p>背包</p>'+cells(bag,'in')+'<p>储物箱</p>'+cells(store,'out'));
@@ -3153,7 +3187,7 @@ function drawHouse(h){const cx=h.x+h.w/2;if(h.name==='修车厂'){drawGarageBldg
   if(SHADOW)box(h.x+8,h.y+10,h.w,h.h,'rgba(0,0,0,.18)');const st=archOf(h);if(st.k==='roman'){box(h.x,h.y,h.w,h.h,st.wall);box(h.x,h.y,h.w,52,st.roof);
   for(let i=0;i<4;i++){box(h.x+16+i*38,h.y+14,18,24,'#eadfc4');box(h.x+20+i*38,h.y+18,10,20,'#34435a');
    box(h.x+16+i*38,h.y+66,18,30,'#7e9bb0');box(h.x+13+i*38,h.y+96,24,4,'#2b3140')}
-  archDeco(h,cx,st)}else drawFacade(h,st);box(h.x,h.y+108,h.w,18,h.name==='警察局'?'#27407a':h.name===VILLA?'#1a1418':owned.includes(h.name)?'#2e7d5b':'#a8493f');text(houseLabel(h)+(FOR_SALE[h.name]?(owned.includes(h.name)?'（我的）':'（出售）'):''),cx,h.y+121,13,'#fff');
+  archDeco(h,cx,st)}else drawFacade(h,st);box(h.x,h.y+108,h.w,18,h.name==='警察局'?'#27407a':h.name===VILLA?'#1a1418':owned.includes(h.name)?'#2e7d5b':'#a8493f');text(houseLabel(h),cx,h.y+121,13,'#fff');
   if(GARDEN.includes(h.name)){box(h.x,h.y-26,h.w,24,'#6f9a55');for(let i=0;i<9;i++)box(h.x+4+i*19,h.y-30,4,16,'#e8e0d0')}
   box(cx-17,h.y+132,34,38,'#4a3a30');dot(cx+9,h.y+153,3,'#e8c15a');if(h.name===VILLA)drawVillaFront(h);if(h.home)for(const i of [0,1]){const wx=winX(h,i),wy=h.y+136;box(wx-3,wy-3,36,34,'#6b5a45');
    if(winBroke(h,i)){box(wx,wy,30,28,'#1b1e26');g.fillStyle='#bcd6e4';for(const [a,b,c2,d2] of [[0,0,9,8],[30,0,22,10],[0,28,8,18],[30,28,20,19]]){g.beginPath();g.moveTo(wx+a,wy+b);g.lineTo(wx+c2,wy+d2);g.lineTo(wx+(a?a-3:3),wy+d2+4);g.fill()}g.strokeStyle='#cfe3ee';g.lineWidth=1.5;g.beginPath();g.moveTo(wx+15,wy+14);g.lineTo(wx+2,wy+4);g.moveTo(wx+15,wy+14);g.lineTo(wx+28,wy+8);g.moveTo(wx+15,wy+14);g.lineTo(wx+22,wy+27);g.stroke()}
@@ -3874,7 +3908,7 @@ function openGuitar(){audioUnlock();GTO=true;try{applyVol()}catch(e){}if(!AC||!S
  fill();ui();const w=setInterval(()=>{if(P.hidden||!P.querySelector('#gb')){clearInterval(w);stop();GTO=false;try{applyVol()}catch(e){}}},200)}
 function autoGarden(){if(!inside||me.car||paused||t<doorCd)return;const n=inside.name;if(!owned.includes(n)||!GARDEN.includes(n))return;
  if(!yard){if(hf===0&&inDx>.3&&dist(me,{x:330,y:220})<46){yard=true;me.x=40;me.y=220;doorCd=t+.9;note('来到后花园',1.5)}}
- else if(inDx<-.3&&dist(me,{x:24,y:220})<46){yard=false;me.x=290;me.y=220;doorCd=t+.9}}
+ else if(inDx<-.3&&dist(me,{x:24,y:220})<46){yard=false;{const q=hpt(inside.name,'g');me.x=q.x+(q.x>200?-40:40);me.y=q.y};doorCd=t+.9}}
 function farmSlots(){return FARMD||(FARMD=(()=>{const a=[];for(let i=0;i<5;i++)for(let r=0;r<4;r++)for(let c=0;c<3;c++)a.push({x:6040+i*130+20+c*30,y:1440+22+r*35});return a})())}
 /* plan: [开始时, 结束时, 活动, 地点, 持续秒数]；sp=走路快慢；gap=活动之间的空档 */
 function persList(){return PERSD||(PERSD=[
@@ -3984,7 +4018,7 @@ function prPose(n,sx){const a=n.act,s=Math.sin(t*2+(n.ph||0));
 function drawHome(showPets){if(showPets&&!yard&&luna&&luna.live===inside.name)luna.kids.forEach((k,i)=>{g.save();g.translate(110+i*45,215);g.scale(.6,.6);person(Math.sin(t+i)*8,0,['#e8a92e','#d6336c','#2e9e8f'][i%3]);g.restore();text(k.n,110+i*45,236,10)});
  [...(furn[key()]||[])].sort((a,b)=>(b.id==='rug')-(a.id==='rug')).forEach(o=>{if(!o.r){drawFurn(o.id,o.x,o.y);return}g.save();g.translate(o.x,o.y);g.rotate(o.r*Math.PI/2);drawFurn(o.id,0,0);g.restore()});
  {const pv=furnPreview();if(pv){g.save();g.globalAlpha=.45+.2*Math.sin(t*5);g.translate(me.x,me.y);g.rotate(rotNow*Math.PI/2);drawFurn(pv,0,0);g.restore()}}{const pl0=plants[key()]||[];if(yard)germTick(pl0);pl0.slice().sort((a,b)=>a.y-b.y).forEach(drawPlant)}
- if(showPets)for(const p of homePets[inside.name]||[]){pet(p.type,p.x+Math.sin(t+p.id)*5,p.y,.55+.45*Math.min(1,(day-p.born)/ADULT),p.breed);text(p.sex+(p.due!==undefined?' 怀宝宝':''),p.x,p.y+24,10)}}
+ drawPets()}
 function drawYard(){const s2=sky();box(0,0,360,320,'#8fae72');for(let i=0;i<40;i++)box((i*97)%350,40+(i*61)%270,3,7,'#6f9a55');
  for(let i=0;i<19;i++)box(i*19+4,14,8,34,'#e8e0d0');box(0,26,360,5,'#e8e0d0');box(0,190,14,60,'#4a3a30');dot(10,220,2,'#e8c15a');text('回屋里',46,224,13,'#fff');drawHome(true);
  g.fillStyle='rgba(20,30,80,'+s2.night*.45+')';g.fillRect(0,0,360,320)}
@@ -5772,6 +5806,18 @@ function ugStart(l,c){ugGo(l,c);UG.on=true;joy=null;keys={}}
 function ugEnter(){ugLoad();ugStart(1,UG.ent);note('你走进黑暗。认路只能靠记忆和粉笔了。',4)}
 function ugDrop(i){if(!count('crowbar')){note('井盖又沉又紧，徒手打不开。杂货店有卖撬井钩。',3);return}const seen=witnessed(1);MHO[i]=1;note(seen?'撬井盖时被警察看到了！井口敞开着。':'你撬开了井盖，井口黑洞洞的，一股潮气往上冒。走远了井盖会自己合上。',4)}
 const MHO={};
+/* 撬井钩：放在工具栏，站在井盖上按“使用”撬开，不再有专门的按钮 */
+{const _uc=use;use=function(){if(!paused&&!me.car&&!me.riding&&!(typeof UG!=='undefined'&&UG.on)&&!inside&&toolId()==='crowbar'){
+ const i=manholes().findIndex(([x,y])=>Math.hypot(x-me.x,y-me.y)<34);
+ if(i<0){note('撬井钩在地上刮了一下，什么也没撬到。',2);return}
+ if(MHO[i]){note('井盖已经开着了，底下黑洞洞的。',2);return}
+ sfx&&sfx('hit');ugDrop(i);return}_uc()}}
+/* 走进打开的井口就爬下去；扛着尸体走过去，尸体掉下去 */
+let mhIn=-1;
+function mhWalk(){if(inside||me.car||me.riding||paused){mhIn=-1;return}
+ const ms=manholes(),i=ms.findIndex(([x,y])=>Math.hypot(x-me.x,y-me.y)<14);
+ if(i>=0&&i!==mhIn&&MHO[i]){mhIn=i;if(corpseCarry)ugDump(i);else ugDown(i);return}
+ mhIn=i}
 function ugDown(i){MHO[i]=0;ugLoad();ugStart(0,UG.holes[i]);note('你顺着铁梯爬了下去。',4)}
 function ugDump(i){const c=corpseCarry;if(!c)return;corpseCarry=null;c.carried=false;corpses=corpses.filter(o=>o!==c);const seen=witnessed(2);note(seen?'尸体滑进了井口，但被警察看到了！':'你把尸体推进井口，它顺着铁梯滑了下去，下面没了声息。',4);save()}
 function ugClimb(i){if(!count('crowbar')){note('从下面也顶不开井盖，需要撬井钩。',3);return}UG.on=false;joy=null;keys={};if(inside)leave();[me.x,me.y]=manholes()[i];note(witnessed(1)?'你从排水孔钻出来，正好被警察看到！':'你爬回了巴黎街头。',4);save()}
@@ -5807,10 +5853,10 @@ function ugDraw(){const d=DPR(),z=1.35,ox=W/2-me.x*z,oy=H/2-me.y*z,T=UGT,N=UGN;g
  if(sayT>0)text(say,W/2,H-150,14,'#f3ead6');
  if(joy){g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=2;g.beginPath();g.arc(joy.sx,joy.sy,45,0,7);g.stroke()}}
 {const _u=update,_d=draw,_a=allActs;
- update=function(dt){if(UG.on){ugUpdate(dt);return}_u(dt);ndStairs();if(ugCrypt()&&known.ug_open&&!me.car&&Math.abs(me.x-310)<34&&me.y<40)ugEnter()};
+ update=function(dt){if(UG.on){ugUpdate(dt);return}_u(dt);mhWalk();ndStairs();if(ugCrypt()&&known.ug_open&&!me.car&&Math.abs(me.x-310)<34&&me.y<40)ugEnter()};
  draw=function(){if(UG.on){ugDraw();return}_d()};
  allActs=function(){if(UG.on){const a=[];ugActs(a);a.push(['画粉笔',ugChalk]);return a}
-  const o=_a();if(!inside&&!me.car&&!me.riding)manholes().forEach(([x,y],i)=>{if(Math.hypot(x-me.x,y-me.y)<34){if(MHO[i]){o.unshift(['下去排水孔',()=>ugDown(i)]);if(corpseCarry)o.unshift(['把尸体丢下去',()=>ugDump(i)])}else o.unshift(['撬开排水孔',()=>ugDrop(i)])}});if(ugCrypt()&&!known.ug_open&&Math.hypot(me.x-310,me.y-50)<70)o.push(count('ug_seal')?['把铜印按进浮雕',()=>{known.ug_open=1;sfx&&sfx('hit');note('铜印严丝合缝地嵌了进去。石壁深处传来链条声，浮雕缓缓沉下，露出一条往下的通道。',6);save()}]:['摸石壁浮雕',()=>note('墙上刻着一口钟，钟上缠着一条蛇。正中有个凹槽，形状像一枚印章。',5)]);return o};
+  const o=_a();if(!inside&&!me.car&&!me.riding)manholes().forEach(([x,y],i)=>{if(Math.hypot(x-me.x,y-me.y)<34){}});if(ugCrypt()&&!known.ug_open&&Math.hypot(me.x-310,me.y-50)<70)o.push(count('ug_seal')?['把铜印按进浮雕',()=>{known.ug_open=1;sfx&&sfx('hit');note('铜印严丝合缝地嵌了进去。石壁深处传来链条声，浮雕缓缓沉下，露出一条往下的通道。',6);save()}]:['摸石壁浮雕',()=>note('墙上刻着一口钟，钟上缠着一条蛇。正中有个凹槽，形状像一枚印章。',5)]);return o};
  const _r=drawRoom;drawRoom=function(){_r();if(!ugCrypt())return;
   box(270,0,80,46,'#3e382f');box(266,0,4,50,'#6a6152');box(350,0,4,50,'#6a6152');
   if(known.ug_open){for(let i=0;i<5;i++)box(276+i*2,40-i*9,68-i*4,7,i%2?'#3a342b':'#554d40');box(282,0,56,6,'#000')}
@@ -6175,7 +6221,8 @@ BOOKS.guide.pages=[
 
 饱腹会慢慢下降，太饿会变慢、变弱。面包店、咖啡馆、杂货店都有吃的，每种食物的营养不同，吃得均衡更好。
 晚上回家睡觉，时间会跳到第二天，也会存档。
-城里有几间房子挂牌出售，买下后可以摆家具；带花园的房子还能种东西。`,
+城里有几间房子挂牌出售，买下后可以摆家具；带花园的房子还能种东西。
+房间的用途由里面摆的家具决定：床＝卧室（睡觉，生命回满并存档）；灶台＝厨房（把食材做成营养更好的菜）；书桌或书架＝书房（重读读过的书、翻线索笔记本）；画架或工作台＝工作室（自己做家具、做手工品拿去家具店卖）；储物柜＝储藏室（多 20 格存放空间）。家具店卖这些家具，也卖木料、布料和颜料。`,
 `第五章 · 赚钱
 
 【委托】和店主聊天会涨好感，熟了就能接委托：送东西、带东西来、去某个地方看看、击退坏人。
@@ -6928,6 +6975,59 @@ window.__nx={BKT,BKA,buskSched,RAMPS,ROUTES,buildRoute,get race(){return race},o
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}/* 亚历克斯的专属跑车：橙色车身、两条黑色赛车条纹、尾翼 */
 {const _dc=drawCar;drawCar=function(c2,x=c2.x,y=c2.y){_dc(c2,x,y);if(!c2||!c2.alex)return;const k=CARS[c2.type]||CARS.sport,hl=k.l/2,hw=k.w/2;
  g.save();g.translate(x,y);g.rotate(c2.ang);box(-hl+2,-4.5,k.l-4,3,'#111');box(-hl+2,1.5,k.l-4,3,'#111');box(-hl-4,-hw-1,4,k.w+2,'#111');box(-hl-1,-hw+2,3,2,'#111');box(-hl-1,hw-4,3,2,'#111');box(hl-3,-hw+1,2,3,'#fff6c0');box(hl-3,hw-4,2,3,'#fff6c0');g.restore()}}
+
+/* 撬井钩也能撬圣母院墓室的棺盖和八角星石板；万能钥匙对着民宅门“使用” */
+{const PRY=/^(撬开棺盖|掀开八角星石板)$/,_bh=bigHS;
+ bigHS=function(){const o=_bh();return inside&&inside.name==='圣母院'&&Array.isArray(o)?o.filter(h=>!PRY.test(h[2])):o};
+ const _u=use;use=function(){try{if(!paused&&!me.car&&!me.riding){const id=toolId();
+  if(id==='crowbar'&&inside&&inside.name==='圣母院'){const o=_bh()||[];let best=null,bd=56;
+   for(const h of o)if(PRY.test(h[2])){const d=Math.hypot(me.x-h[0],me.y-h[1]);if(d<bd){bd=d;best=h}}
+   if(best){sfx&&sfx('hit');best[3]();return}note('撬井钩在石头上划出一道白痕。',2);return}
+  if(id==='lockpick'&&!inside){const h=nearDoor();
+   if(h&&h.home&&!h.slum&&!owned.includes(h.name)){take('lockpick');pruneQuick();me.noisy=false;note('锁芯“咔”地一声转开了。',3);enter(h);return}
+   note('这里没有能撬的锁。',2);return}}}catch(e){}_u()}}
+/* ===== 买来的房子：各自的格局（公寓小屋维持原样） ===== */
+const HLAY={
+ '蓝窗公寓':{w:480,h:360,rooms:[['卧室',0,0,200,170,'b'],['厨房',280,0,200,170,'b']]},
+ '河畔小屋':{w:520,h:380,rooms:[['卧室',0,0,190,180,'b'],['浴室',190,0,120,120,'b'],['厨房',310,0,210,180,'b']]},
+ '小别墅':{w:560,h:420,rooms:[['卧室',0,0,200,180,'b'],['书房',200,0,160,150,'b'],['厨房',360,0,200,180,'b'],['宠物房',0,260,180,160,'r']],g:[545,320]},
+ '玫瑰花园屋':{w:580,h:420,rooms:[['主卧',0,0,220,190,'b'],['次卧',220,0,160,160,'b'],['厨房',380,0,200,160,'b'],['工作室',400,260,180,160,'l']],g:[14,300]},
+ '草地农舍':{w:600,h:440,rooms:[['卧室',0,0,200,180,'b'],['厨房',200,0,220,140,'b'],['储藏室',420,0,180,140,'b'],['工作室',0,280,200,160,'r'],['宠物房',420,280,180,160,'l']],g:[585,210],c:[510,50]},
+ '绿荫别院':{w:640,h:460,rooms:[['主卧',0,0,230,200,'b'],['书房',230,0,170,160,'b'],['厨房',400,0,240,180,'b'],['宠物房',0,290,190,170,'r'],['工作室',450,290,190,170,'l']],g:[625,235]}};
+const RFLOOR={卧室:'#b99a7a',主卧:'#b99a7a',次卧:'#bfa27e',厨房:'#d8d2c4',浴室:'#cfe0e6',书房:'#a6805a',宠物房:'#c9c08a',工作室:'#9a9488',储藏室:'#8f8270'};
+for(const n in HLAY){const L=HLAY[n],W=L.w,H=L.h,wl=[],dec=[];SZ[n]={w:W,h:H};
+ L.rooms=L.rooms.map(([lab,x,y,w,h,d])=>{const T=8,gap=56,r={lab,x,y,w,h};
+  const seg=(hz,a0,a1,c,dg)=>{const ps=dg?[[a0,dg-gap/2],[dg+gap/2,a1]]:[[a0,a1]];for(const [p,q] of ps)if(q>p)wl.push(hz?{x:p,y:c-T/2,w:q-p,h:T}:{x:c-T/2,y:p,w:T,h:q-p})};
+  if(y>0)seg(1,x,x+w,y,d==='t'&&x+w/2);if(y+h<H)seg(1,x,x+w,y+h,d==='b'&&x+w/2);
+  if(x>0)seg(0,y,y+h,x,d==='l'&&y+h/2);if(x+w<W)seg(0,y,y+h,x+w,d==='r'&&y+h/2);
+  r.door=d==='b'?[x+w/2,y+h+26]:d==='t'?[x+w/2,y-26]:d==='l'?[x-26,y+h/2]:[x+w+26,y+h/2];
+  if(lab==='厨房'){dec.push({x:x+12,y:y+12,w:w-24,h:24,k:'counter'})}
+  else if(lab==='浴室')dec.push({x:x+12,y:y+14,w:60,h:34,k:'tub'});
+  else if(lab==='书房')dec.push({x:x+12,y:y+12,w:w-24,h:20,k:'books'});
+  else if(lab==='工作室')dec.push({x:x+w/2-40,y:y+h/2-16,w:80,h:32,k:'bench'});
+  else if(lab==='储藏室')dec.push({x:x+12,y:y+h-34,w:w-24,h:20,k:'rack'});
+  return r});
+ const bed=L.rooms[0];L.b=[bed.x+40,bed.y+90];L.c=L.c||[bed.x+bed.w-45,bed.y+40];L.walls=wl;L.dec=dec;L.hall={x:0,y:0,w:W,h:H}}
+function hpt(n,k){const L=HLAY[n];if(!L)return k==='g'?{x:330,y:220}:k==='c'?{x:50,y:80}:{x:310,y:80};const p=k==='g'?(L.g||[W0(L),H0(L)]):k==='c'?L.c:L.b;return{x:p[0],y:p[1]}}
+const W0=L=>L.w-20,H0=L=>L.h/2;
+const hlay=()=>inside&&!yard&&!vault&&HLAY[inside.name]?HLAY[inside.name]:null;
+{const _b=buildRoomSolids;buildRoomSolids=function(){const a=_b(),L=hlay();if(!L)return a;
+ const out=a.filter(o=>!(o.x===25&&o.y===55&&o.w===50)&&!(o.x===288&&o.y===46&&o.w===44));
+ out.push(...L.walls,...L.dec,{x:L.c[0]-25,y:L.c[1]-25,w:50,h:34},...(owned.includes(inside.name)?[{x:L.b[0]-22,y:L.b[1]-34,w:44,h:68}]:[]));return out}}
+{const _s=szActs;szActs=function(n,out){if(HLAY[n])return;return _s(n,out)}}
+{const _dr=drawRoom;drawRoom=function(){const L=hlay();if(!L)return _dr();const n=inside.name,W=L.w,H=L.h,nt=(sky().night||0)>.5;
+ box(0,0,W,H,'#c9a77c');for(let i=0;i<H/26;i++)box(0,i*26,W,1.5,'rgba(0,0,0,.08)');
+ for(const r of L.rooms){box(r.x,r.y,r.w,r.h,RFLOOR[r.lab]||'#b99a7a');if(r.lab==='厨房'||r.lab==='浴室')for(let i=0;i<r.w/20;i++)for(let j=0;j<r.h/20;j++)if((i+j)%2)box(r.x+i*20,r.y+j*20,20,20,'rgba(0,0,0,.06)')}
+ box(0,0,W,10,'#6b5442');for(let x=40;x<W-40;x+=130){box(x,1,50,8,nt?'#2a3a66':'#bfe0ef')}
+ for(const d of L.dec){if(d.k==='counter'){box(d.x,d.y,d.w,d.h,'#8a7a6a');box(d.x,d.y,d.w,4,'#b9ab98');dot(d.x+24,d.y+12,6,'#333');dot(d.x+44,d.y+12,6,'#333');box(d.x+d.w-40,d.y+4,26,16,'#cfd8dc')}
+  else if(d.k==='tub'){box(d.x,d.y,d.w,d.h,'#f4f6f8');box(d.x+4,d.y+4,d.w-8,d.h-8,'#bfe0ef')}
+  else if(d.k==='books'){box(d.x,d.y,d.w,d.h,'#4a3020');for(let i=0;i<d.w/7;i++)box(d.x+2+i*7,d.y+3,5,14,COLORS[i%4])}
+  else if(d.k==='bench'){box(d.x,d.y,d.w,d.h,'#7a5230');box(d.x+8,d.y+6,18,10,'#9aa0a6');box(d.x+50,d.y+8,20,6,'#c9a13b')}
+  else{box(d.x,d.y,d.w,d.h,'#5a4a3a');for(let i=0;i<d.w/30;i++)box(d.x+4+i*30,d.y+3,22,14,'#a0603c')}}
+ for(const w of L.walls)box(w.x,w.y,w.w,w.h,'#5a4636');
+ box(L.c[0]-25,L.c[1]-17,50,34,'#7a5230');box(L.c[0]-25,L.c[1]-6,50,4,'#e8c15a');if(owned.includes(n))drawFurn('bed',L.b[0],L.b[1]);
+ if(GARDEN.includes(n)){const q=hpt(n,'g');box(q.x-8,q.y-30,16,60,'#4a3a30');0}
+ box(W/2-30,H-14,60,14,'#4a3a30');drawHome(!GARDEN.includes(n))}}
 /* ===== 叙事重写 + 线索笔记本 ===== */
 BOOKS.welcome={title:'一封没有署名的信',pages:[
 `雨停的那天晚上，你在北站下车。口袋里有几枚硬币，一把公寓小屋的钥匙，还有一封没有署名的信。
@@ -7002,6 +7102,9 @@ g_gym:['路人','健身房的拳击赛能下注，先看看对手的战绩。'],
 g_seed:['路人','黑市老板只把好东西交给熟人。多去几次，他会给你点“种子”。'],
 g_wizard:['路人','瀑布边住着个老魔法师，听说他在找写守钟人账本的那个人。'],
 g_fish:['路人','河里多是鲫鱼鲤鱼，湖里才钓得到鳟鱼和金鳞鱼。'],
+g_manhole:['路人','听说下水道工人用一根撬井钩，站在井盖上一撬就开。杂货店有卖。'],
+g_pry:['路人','撬井钩能撬的可不只是井盖。圣母院底下那些老棺材，听说也是这么打开的。'],
+g_lock:['路人','万能钥匙别乱试，得拿在手上，对准民宅的门锁。'],
 g_bank:['路人','钱别带太多在身上，被打晕了会丢。银行还有利息。']};
 const BOOK_CLUE={story:['lamp'],ritual:['key'],witch:['five'],wands:['staff'],underparis:['under'],racer:['racer'],streetlog:['tom','card']};
 function addClue(id){known.clues=known.clues||[];if(!CLUES[id]||known.clues.includes(id))return false;known.clues.push(id);note('📓 新线索：'+CLUES[id][1],5);return true}
@@ -7013,4 +7116,236 @@ setInterval(()=>{try{for(const b in BOOK_CLUE)if(known['book_'+b])BOOK_CLUE[b].f
 {const _ol=openLog;openLog=function(){_ol.apply(this,arguments);try{const c=(known.clues||[]).slice().reverse(),d=document.createElement('div');
  d.innerHTML='<p><b>📓 线索笔记本</b>（'+c.length+' 条）</p>'+(c.length?c.map(k=>'<div class="row"><span><small>'+CLUES[k][0]+'</small><br>'+CLUES[k][1]+'</span></div>').join(''):'<p>还是空的。去图书馆读书，或走到路人身边“打听消息”。</p>');$('panel').append(d)}catch(e){}}}
 
+
+/* ===== 第2步：房间用途跟着家具走 ===== */
+Object.assign(FS,{stove:[-22,-16,44,32],desk:[-28,-14,56,28],easel:[-18,-26,36,50],workbench:[-32,-16,64,32],cabinet:[-20,-18,40,34]});
+const FUSE={bed:'卧室',stove:'厨房',desk:'书房',shelf:'书房',easel:'工作室',workbench:'工作室',cabinet:'储藏室'};
+const FORD=['卧室','厨房','书房','工作室','储藏室'];
+const BASEUSE={卧室:'卧室',主卧:'卧室',次卧:'卧室',厨房:'厨房',书房:'书房',工作室:'工作室',储藏室:'储藏室'};
+function roomUses(L,r){const cnt={};for(const o of furn[inside.name]||[]){const u=FUSE[o.id];if(u&&o.x>=r.x&&o.x<=r.x+r.w&&o.y>=r.y&&o.y<=r.y+r.h)cnt[u]=(cnt[u]||0)+1}
+ if(owned.includes(inside.name)&&L.rooms[0]===r)cnt['卧室']=(cnt['卧室']||0)+1;
+ return FORD.filter(u=>cnt[u]).sort((a,b)=>cnt[b]-cnt[a])}
+function roomTag(r){const L=hlay();if(!L)return r.lab;const u=roomUses(L,r);return u.length?u.join('·'):BASEUSE[r.lab]?r.lab+'（未布置）':r.lab}
+const homeIn=()=>inside&&!yard&&!vault&&!me.car&&owned.includes(inside.name);
+const nearF=(id,R=62)=>{if(!homeIn())return null;let b=null,bd=R;for(const o of furn[inside.name]||[])if(o.id===id){const d=Math.hypot(o.x-me.x,o.y-me.y);if(d<bd){bd=d;b=o}}return b};
+/* 新家具的画法 */
+{const _d=drawFurn2;drawFurn2=function(id,x,y){
+ if(id==='stove'){box(x-22,y-16,44,32,'#7d8189');box(x-22,y-16,44,5,'#b9bdc4');for(const[dx,dy]of[[-11,-6],[11,-6],[-11,5],[11,5]]){dot(x+dx,y+dy,6,'#2a2d33');dot(x+dx,y+dy,3.2,'#4a4e57')}for(let i=0;i<4;i++)dot(x-12+i*8,y+13,1.8,'#e8c15a');return 1}
+ if(id==='desk'){box(x-28,y-14,56,28,'#8a5a32');box(x-28,y-14,56,4,'#a8743f');box(x-20,y-6,18,13,'#f4efe0');box(x-17,y-3,12,1.5,'#9aa0a6');box(x-17,y+1,9,1.5,'#9aa0a6');box(x+6,y-6,14,9,'#3f6f8f');dot(x+22,y+8,3,'#b8433a');return 1}
+ if(id==='easel'){g.strokeStyle='#6b4a2f';g.lineWidth=3;g.beginPath();g.moveTo(x-14,y+24);g.lineTo(x-6,y-18);g.moveTo(x+14,y+24);g.lineTo(x+6,y-18);g.moveTo(x,y+24);g.lineTo(x,y-10);g.stroke();box(x-16,y-26,32,26,'#f6f1e4');box(x-16,y-26,32,2,'#d9d0bd');dot(x-6,y-16,4,'#d9534f');dot(x+4,y-12,5,'#4a78b5');dot(x+8,y-20,3,'#e8c15a');box(x-14,y+2,28,3,'#8a5a32');return 1}
+ if(id==='workbench'){box(x-32,y-16,64,32,'#7a5230');box(x-32,y-16,64,5,'#9b6b3e');box(x+18,y-9,10,18,'#8a9098');box(x-26,y-4,22,4,'#c0c4ca');box(x-26,y-4,5,4,'#5a4636');box(x-6,y+3,12,6,'#c9a13b');dot(x+2,y-8,3,'#6b4a2f');return 1}
+ if(id==='cabinet'){box(x-20,y-18,40,34,'#6b4a2f');box(x-18,y-16,17,30,'#8a6238');box(x+1,y-16,17,30,'#8a6238');dot(x-4,y,1.8,'#e8c15a');dot(x+4,y,1.8,'#e8c15a');return 1}
+ return _d(id,x,y)}}
+/* 睡觉：床摆在哪间，哪间就能睡。生命回满，再存档 */
+function sleepHere(){sleep();note('睡到早上，生命回满，进度已存档。'+dateText(),4)}
+/* 厨房：灶台 */
+function bal(p,c,f){const T=4*p+4*c+9*f;if(T<=0)return 0;const dv=(x,i,t)=>Math.max(0,Math.abs(x-i)-t)/i,D=dv(4*p/T,.2,.07)*.4+dv(4*c/T,.5,.12)*.3+dv(9*f/T,.3,.08)*.3;return Math.max(0,Math.min(1,1-D))}
+function openCook(msg){
+ const rows=Object.keys(DISH).map(id=>{const[,ing]=DISH[id],w=ITEMS[id],ok=Object.keys(ing).every(k=>count(k)>=ing[k]);
+  const need=Object.keys(ing).map(k=>'<span style="color:'+(count(k)>=ing[k]?'#2e7d5b':'#b8433a')+'">'+ITEMS[k].n+' ×'+ing[k]+'（有 '+count(k)+'）</span>').join(' + ');
+  return'<div class="row"><span><b>'+w.n+'</b>（已有 '+count(id)+'）<br>'+need+'<br>蛋白质 '+w.p+' · 碳水 '+w.c+' · 油脂 '+w.f+' · 饱腹 +'+foodSat(w)+' · 均衡 '+Math.round(bal(w.p,w.c,w.f)*100)+'%</span><button data-cook="'+id+'"'+(ok?'':' disabled')+'>做</button></div>'}).join('');
+ openPanel('灶台','<p>'+(msg||'用背包里的食材做菜。几样搭在一起，营养比单吃更均衡，分量也更足。')+'</p>'+rows);
+ $('panel').querySelectorAll('[data-cook]').forEach(b=>b.onclick=()=>cook(b.dataset.cook))}
+function cook(id){const ing=DISH[id][1];if(!Object.keys(ing).every(k=>count(k)>=ing[k])){openCook('食材不够');return}
+ for(const k in ing)for(let i=0;i<ing[k];i++)take(k);
+ if(!add(bag,id,1)){for(const k in ing)add(bag,k,ing[k]);openCook('背包放不下');return}
+ openCook('做好了：'+ITEMS[id].n+'，已放进背包。')}
+/* 书房：书桌或书架 */
+function openReread(){const ids=Object.keys(BOOKS).filter(id=>BOOKS[id]&&BOOKS[id].pages&&(known['book_'+id]||id==='welcome'));
+ openPanel('书房 · 重读',(ids.length?'<p class="hint">读过的书：</p>':'<p>还没有读完过的书。去图书馆借一本看看。</p>')+ids.map(id=>{const b=BOOKS[id];return'<div class="row"><span><b>'+b.title+'</b><br>'+(b.blurb||'')+'</span><button data-bk="'+id+'">再读一遍</button></div>'}).join(''));
+ $('panel').querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>openBook(b.dataset.bk,0,null))}
+function openClueBook(){const c=(known.clues||[]).slice().reverse();
+ openPanel('📓 线索笔记本','<p>共 '+c.length+' 条线索。</p>'+(c.length?c.map(k=>CLUES[k]?'<div class="row"><span><small>'+CLUES[k][0]+'</small><br>'+CLUES[k][1]+'</span></div>':'').join(''):'<p>还是空的。去图书馆读书，或走到路人身边“打听消息”。</p>'))}
+/* 工作室：工作台做家具和手工品，画架画画 */
+const CRAFT={
+ bench:[['table',{wood:3}],['shelf',{wood:3}],['desk',{wood:3}],['cabinet',{wood:4}],['bed',{wood:2,cloth:2}],['sofa',{wood:2,cloth:2}],['lamp',{wood:1,cloth:1}],['rug',{cloth:3}],['curtain',{cloth:2}],['easel',{wood:2,cloth:1}],['workbench',{wood:4}],['c_carve',{wood:1}],['c_box',{wood:2}],['c_doll',{cloth:2}]],
+ easel:[['c_wc',{paint:1}],['c_oil',{paint:1,cloth:1}],['art',{paint:1,wood:1}]]};
+function openCraft(k,msg){
+ const rows=CRAFT[k].map(([id,ing])=>{const w=ITEMS[id],ok=Object.keys(ing).every(m=>count(m)>=ing[m]);
+  const need=Object.keys(ing).map(m=>'<span style="color:'+(count(m)>=ing[m]?'#2e7d5b':'#b8433a')+'">'+ITEMS[m].n+' ×'+ing[m]+'（有 '+count(m)+'）</span>').join(' + ');
+  return'<div class="row"><span><b>'+w.n+'</b>'+(w.cs?' · 可卖约 '+w.cs+' 金币':' · 家具')+'（已有 '+count(id)+'）<br>'+need+'</span><button data-mk="'+id+'"'+(ok?'':' disabled')+'>做</button></div>'}).join('');
+ openPanel(k==='bench'?'工作台':'画架','<p>金币 '+coins+' · '+(msg||'材料在家具店买：木料、布料、颜料。自己做家具比买便宜，手工品可以拿去家具店卖。')+'</p>'+rows);
+ $('panel').querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>craft(k,b.dataset.mk))}
+function craft(k,id){const ing=(CRAFT[k].find(r=>r[0]===id)||[])[1];if(!ing)return;
+ if(hunger<8){openCraft(k,'太饿了，没力气干活，先吃点东西');return}
+ if(!Object.keys(ing).every(m=>count(m)>=ing[m])){openCraft(k,'材料不够');return}
+ for(const m in ing)for(let i=0;i<ing[m];i++)take(m);
+ if(!add(bag,id,1)){for(const m in ing)add(bag,m,ing[m]);openCraft(k,'背包放不下');return}
+ hunger=Math.max(0,hunger-2);openCraft(k,'做好了：'+ITEMS[id].n+'。')}
+/* 家具店收手工品 */
+{const _os=openShop;openShop=function(name,msg){_os(name,msg);try{if(name!=='家具店')return;
+ const ids=Object.keys(ITEMS).filter(id=>ITEMS[id].cs&&count(id));if(!ids.length)return;
+ if(!known.cs||known.cs.d!==day)known.cs={d:day,n:0};
+ const half=known.cs.n>=12,h=document.createElement('p');h.innerHTML='<b>手工品收购</b>'+(half?'（今天收得太多，伯纳德只肯出半价）':'（每天前 12 件按原价）');$('panel').append(h);
+ for(const id of ids){const pr=Math.round(ITEMS[id].cs*(half?.5:1)),b=document.createElement('div');b.className='row';b.innerHTML='<span><b>卖'+ITEMS[id].n+'</b><br>'+pr+' 金币 · 已有 '+count(id)+'</span><button>卖一个</button>';
+  b.querySelector('button').onclick=()=>{if(take(id)){coins+=pr;known.cs.n++;openShop(name,'卖出'+ITEMS[id].n+' +'+pr)}};$('panel').append(b)}}catch(e){}}}
+/* 储藏室：储物柜，每个多 20 格 */
+function cabOf(o){known.cab=known.cab||{};if(!o.sid)o.sid='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const a=known.cab[o.sid];return known.cab[o.sid]=Array.from({length:20},(_,i)=>a&&a[i]&&ITEMS[a[i].id]?a[i]:null)}
+function openCab(o){const cab=cabOf(o),cells=(list,k)=>'<div class="grid">'+list.map((s,i)=>'<div class="cell" data-'+k+'="'+i+'">'+label(s)+'</div>').join('')+'</div>';
+ openPanel('储物柜','<p>点一下就能搬到另一边。每个储物柜多 20 格。</p><p>背包</p>'+cells(bag,'in')+'<p>储物柜</p>'+cells(cab,'out'));
+ $('panel').querySelectorAll('[data-in],[data-out]').forEach(el=>el.onclick=()=>{const into=el.dataset.in!==undefined,from=into?bag:cab,to=into?cab:bag,i=+(into?el.dataset.in:el.dataset.out),s=from[i];
+  if(!s||s.id==='fist')return;const got=add(to,s.id,s.q);s.q-=got;if(s.q<=0)from[i]=null;pruneQuick();openCab(o)})}
+/* 家具旁边出现的动作 */
+{const _a=allActs;allActs=function(){const o=_a();try{if(!homeIn())return o;
+ if(nearF('bed',64)&&!o.some(a=>a[0]==='睡到早上'))o.push(['睡到早上',sleepHere]);
+ if(nearF('stove'))o.push(['做菜',()=>openCook()]);
+ if(nearF('desk')||nearF('shelf')){o.push(['重读旧书',openReread]);o.push(['翻线索笔记本',openClueBook])}
+ if(nearF('workbench'))o.push(['工作台：做家具／手工',()=>openCraft('bench')]);
+ if(nearF('easel'))o.push(['画架：画画',()=>openCraft('easel')]);
+ const cb=nearF('cabinet');if(cb)o.push(['打开储物柜',()=>openCab(cb)]);
+ const pk=o.find(a=>a[0]==='收起家具');
+ if(pk){const f0=pk[1];pk[1]=()=>{const f=furn[inside.name]||[],j=f.findIndex(q=>dist(q,me)<30);
+  if(j>=0&&f[j].id==='cabinet'){const a=f[j].sid&&known.cab&&known.cab[f[j].sid];if(a&&a.some(Boolean)){note('柜子里还有东西，先清空再收起来',3);return}if(f[j].sid&&known.cab)delete known.cab[f[j].sid]}
+  f0()}}
+ }catch(e){}return o}}
+/* 材料和手工品不能当工具用 */
+{const _u2=use;use=function(){try{if(!paused&&!me.car&&!me.riding){const w=ITEMS[toolId()];if(w&&w.mat){note('这是手工材料，拿到家里的工作台或画架上用。',3);return}if(w&&w.cs){note('手工做的东西，拿去家具店卖给伯纳德。',3);return}}}catch(e){}_u2()}}
+
+/* ===== 第3步：宠物互动、宠物家具 ===== */
+const PFAV={cat:['cattree','fishtank'],dog:['doghouse']},PHIGH={cattree:30,sofa:12,bed:12,table:14,shelf:26,cabinet:20,desk:14};
+const petIndoor=p=>{const n=inside.name;return !GARDEN.includes(n)||(furn[n]||[]).some(o=>(PFAV[p.type]||[]).includes(o.id))};
+const petHere=p=>!!inside&&!vault&&(GARDEN.includes(inside.name)?petIndoor(p)!==yard:!yard);
+const PST=new WeakMap(),rnd=(a,b)=>a+Math.random()*(b-a);
+const pBounds=()=>{const L=hlay();return L?[30,L.w-30,40,L.h-30]:[40,320,100,280]};
+const pFurn=ids=>{const a=(furn[key()]||[]).filter(o=>ids.includes(o.id));
+ if(ids.includes('bed')&&!yard&&owned.includes(inside.name)){const L=hlay();a.push(L?(L.bedF||={id:'bed',x:L.b[0],y:L.b[1]}):{id:'bed',x:310,y:80,fix:1})}return a};
+function pGo(p,s,x,y,v,then){const L=hlay();s.path=[];if(L){const at=(x,y)=>L.rooms.find(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h),a=at(p.x,p.y),b=at(x,y);
+  if(a!==b)for(const r of [a,b])if(r)s.path.push({x:r.door[0],y:r.door[1]})}
+ s.path.push({x,y});s.st='go';s.v=v;s.then=then;s.lift=0;s.wander=!then}
+function pWalk(p,s,v,dt){const q=s.path[0];if(!q)return true;const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),m=v*dt;
+ if(d<=Math.max(3,m)){p.x=q.x;p.y=q.y;s.path.shift()}else{p.x+=dx/d*m;p.y+=dy/d*m}return !s.path.length}
+function pSet(s,st,tm){s.st=st;s.tm=tm;s.path=[];s.wander=false}
+function pIdle(s){s.pt=s.f=s.then=null;s.lift=0;pSet(s,'idle',rnd(1,4))}
+const pFree=s=>s&&!s.pt&&(s.st==='idle'||(s.st==='go'&&s.wander));
+const pRoom=(f,list)=>list.filter(q=>PST.get(q)?.f===f).length<({cattree:2,doghouse:1}[f.id]||3);
+function pUse(p,s,f,list,now){const k=f.id,off=list.filter(q=>PST.get(q)?.f===f).length;s.f=f;
+ const x=f.x+(k==='doghouse'?0:off*14-(k==='fishtank'?14:6)),y=f.y+(k==='fishtank'?30:k==='doghouse'?6:0);
+ const done=()=>{pSet(s,k==='fishtank'?'watch':'rest',rnd(12,30));s.lift=k==='cattree'?30-off*14:0};
+ if(now){p.x=x;p.y=y;done()}else pGo(p,s,x,y,p.type==='dog'?60:48,done)}
+function pPair(a,sa,b,sb,kind){sa.pt=b;sb.pt=a;
+ if(kind==='chase'){pSet(sa,'chase',7);const h=pFurn(Object.keys(PHIGH)).sort((m,n)=>dist(m,b)-dist(n,b))[0];
+  if(h){sb.f=h;pGo(b,sb,h.x,h.y,105,()=>{pSet(sb,'perch',7);sb.lift=PHIGH[h.id]});sb.st='flee'}else{pSet(sb,'flee',7)}return}
+ pSet(sb,'wait',30);pGo(a,sa,b.x+(a.x<b.x?-18:18),b.y,60,()=>{const tm=kind==='play'?rnd(6,9):rnd(8,16);pSet(sa,kind,tm);pSet(sb,kind,tm);sa.cx=sb.cx=(a.x+b.x)/2;sa.cy=sb.cy=b.y;sa.ph=0;sb.ph=Math.PI})}
+function pChoose(p,s,list){const r=Math.random(),night=hour()>=22||hour()<6,[x0,x1,y0,y1]=pBounds();
+ const mate=t=>list.filter(q=>q!==p&&q.type===t&&pFree(PST.get(q))).sort(()=>Math.random()-.5)[0],pick=id=>pFurn([id]).find(f=>pRoom(f,list));
+ let f,m;
+ if(p.type==='cat'){if(r<.35&&(f=pick('cattree')))return pUse(p,s,f,list);if(r<.5&&(f=pick('fishtank')))return pUse(p,s,f,list);
+  if(r<.82&&(m=mate('cat')))return pPair(p,s,m,PST.get(m),Math.random()<.5?'groom':'cuddle')}
+ if(p.type==='dog'){if(r<(night?.75:.25)&&(f=pick('doghouse')))return pUse(p,s,f,list);
+  if(r<.65&&(m=mate('dog')))return pPair(p,s,m,PST.get(m),'play');
+  if(r<.9&&!(s.cd>t)&&(m=mate('cat'))){s.cd=t+20;return pPair(p,s,m,PST.get(m),'chase')}}
+ pGo(p,s,rnd(x0,x1),rnd(Math.max(y0,y1-(hlay()?400:130)),y1),p.type==='dog'?60:p.type==='snake'?18:40)}
+function petTick(dt){const list=(homePets[inside.name]||[]).filter(petHere),[x0,x1,y0,y1]=pBounds();
+ for(const p of list){let s=PST.get(p);const sc=key();
+  if(!s||s.sc!==sc){s={sc};PST.set(p,s);pIdle(s);s.tm=rnd(.3,2.5);
+   if(p.x<x0||p.x>x1||p.y<y0||p.y>y1){p.x=rnd(x0,x1);p.y=rnd(y1-120,y1)}
+   const f=pFurn(PFAV[p.type]||[]).find(f=>pRoom(f,list));if(f&&Math.random()<.75)pUse(p,s,f,list,true)}}
+ for(const p of list){const s=PST.get(p),o=s.pt,so=o&&PST.get(o);
+  if((o&&(!list.includes(o)||so.pt!==p))||(s.f&&!pFurn([s.f.id]).some(f=>f===s.f||(f.fix&&s.f.fix)))){pIdle(s);continue}
+  if(s.st==='go'){if(pWalk(p,s,s.v,dt)){const g=s.then;if(g){s.then=null;g()}else pIdle(s)}continue}
+  if(s.st==='flee'){if(s.path.length){if(pWalk(p,s,s.v,dt)&&s.then){const g=s.then;s.then=null;g()}}
+    else if((s.tm-=dt)<=0)pIdle(s);else pGo2(p,s,x0,x1,y0,y1);continue}
+  if(s.st==='chase'){if(!s.path.length||(s.re=(s.re||0)-dt)<=0){s.re=.5;pGo(p,s,o.x+(p.x<o.x?-20:20),o.y+(so.lift?24:0),88);s.st='chase'}pWalk(p,s,88,dt)}
+  if(s.st==='play'){s.ph+=dt*3.2;p.x=s.cx+Math.cos(s.ph)*24;p.y=s.cy+Math.sin(s.ph)*13}
+  if((s.tm-=dt)<=0){if(s.st==='idle')pChoose(p,s,list);else{if(o)pIdle(so);pIdle(s)}}}}
+function pGo2(p,s,x0,x1,y0,y1){const tm=s.tm;pGo(p,s,rnd(x0,x1),rnd(y0,y1),105);s.st='flee';s.tm=tm}
+const PBUB={groom:'👅♥',cuddle:'💤',rest:'💤',play:'♪',chase:'汪！',flee:'‼',perch:'嘶…',watch:'👀'};
+function drawPets(){if(!inside||!owned.includes(inside.name))return;
+ for(const p of (homePets[inside.name]||[]).filter(petHere).sort((a,b)=>a.y-b.y)){const s=PST.get(p)||{st:'idle'},k=(.55+.45*Math.min(1,(day-p.born)/ADULT))*(s.st==='rest'&&s.f?.id==='doghouse'?.8:1);
+  const x=p.x+(s.st==='idle'?Math.sin(t+p.id)*3:s.st==='groom'&&s.ph===0?Math.sin(t*7)*3:0),y=p.y-(s.lift||0);
+  pet(p.type,x,y,k,p.breed);if(PBUB[s.st]&&!(s.st==='groom'&&s.ph))text(PBUB[s.st],x+10,y-24+Math.sin(t*3+p.id)*2,12,'#fff');
+  text(p.sex+(p.due!==undefined?' 怀宝宝':''),x,y+24,10)}}
+{const _u=update;update=function(dt){_u(dt);if(!paused&&inside&&!vault&&owned.includes(inside.name))petTick(dt)}}
+/* 宠物家具 */
+Object.assign(FS,{cattree:[-14,-8,28,24],doghouse:[-20,-16,40,30],fishtank:[-24,-14,48,28]});
+{const _d=drawFurn2;drawFurn2=function(id,x,y){
+ if(id==='cattree'){box(x-20,y+12,40,9,'#8a6a45');box(x-4,y-24,8,38,'#d9c08a');for(let i=0;i<6;i++)box(x-4,y-20+i*6,8,2,'#a8854f');box(x-18,y-28,36,8,'#9a5a6a');box(x+4,y-8,18,7,'#9a5a6a');return 1}
+ if(id==='doghouse'){box(x-22,y-8,44,28,'#a8743f');g.fillStyle='#8f3a30';g.beginPath();g.moveTo(x-28,y-8);g.lineTo(x,y-30);g.lineTo(x+28,y-8);g.fill();box(x-11,y,22,20,'#3a2a1a');dot(x,y,11,'#3a2a1a');return 1}
+ if(id==='fishtank'){box(x-22,y+8,44,9,'#5a3d2b');box(x-24,y-18,48,28,'#cfd8dc');box(x-22,y-16,44,24,'#5aa7d0');box(x-22,y+3,44,5,'#d9c08a');for(let i=0;i<3;i++){const fx=x+Math.sin(t*(.7+i*.3)+i*2)*15,fy=y-11+i*5;dot(fx,fy,3,['#f08030','#f4d03f','#e85a5a'][i]);box(fx-6,fy-1.5,3,3,'#f08030')}return 1}
+ return _d(id,x,y)}}
+{const _ps=openPetShop;openPetShop=function(msg){_ps(msg);
+ const h=document.createElement('p');h.innerHTML='<b>🐾 宠物家具</b>（买了放进背包，拿到家里摆）';$('panel').append(h);
+ for(const [id,d] of [['cattree','猫咪爱爬上去睡'],['doghouse','狗狗会进去睡觉'],['fishtank','猫会守在旁边看鱼']]){const pr=Math.round(ITEMS[id].price*BPM()),b=document.createElement('div');b.className='row';
+  b.innerHTML='<span><b>'+ITEMS[id].n+'</b><br>'+d+' · '+pr+' 金币 · 已有 '+count(id)+'</span><button>买</button>';
+  b.querySelector('button').onclick=()=>{let m;if(coins<pr)m='金币不够';else if(!add(bag,id,1))m='背包放不下';else{coins-=pr;m=ITEMS[id].n+'已放进背包';save()}openPetShop(m)};$('panel').append(b)}}}
+
+/* ===== 私人宅邸：分房间、有人走动、有事发生 ===== */
+{Object.assign(BIG[VILLA],{w:960,h:760});
+const RM=[['酒吧间',0,0,360,240,'#4a2a22'],['舞厅',0,240,360,280,'#2b2340'],['酒窖',0,520,360,240,'#3a342c'],['收藏室',600,0,360,240,'#5a4a30'],['牌室',600,240,360,260,'#1f3a2c'],['露台',600,500,360,260,'#6f7a72']];
+const DY=[130,380,640,130,370,630],WL=[[360,0,8,90],[360,170,8,170],[360,420,8,180],[360,680,8,80],[592,0,8,90],[592,170,8,160],[592,410,8,180],[592,670,8,90],[0,236,360,8],[0,516,360,8],[600,236,360,8],[600,496,360,8]];
+const FU=[[40,60,200,30],[420,92,120,34],[20,260,150,36],[24,560,80,150],[890,40,50,160],[720,330,160,70],[660,540,150,90],[660,680,200,44]];
+const rnd=(a,b)=>a+Math.random()*(b-a),pickOne=a=>a[Math.random()*a.length|0];
+const roomAt=(x,y)=>x<360?(y<240?0:y<520?1:2):x>600?(y<240?3:y<500?4:5):-1;
+const SPOT=[[[130,150],[270,120],[200,195]],[[90,380],[220,350],[280,450],[150,460]],[[160,600],[260,690]],[[680,100],[800,170],[840,80]],[[670,300],[800,450],[900,300]],[[860,590],[630,660],[760,660]],[[480,200],[440,380],[530,520]]];
+const LK=(hair,hs,t2='tee')=>({skin:'#f0c9a0',hair,hs,bd:.95,t:t2,pants:'#2a2a30',shoe:'#17171a'});
+const mk=(n,col,look,x,y,lines,tip,o={})=>({n,col,look,x,y,lines,tip,path:[],wait:rnd(1,5),say:'',sayT:0,v:48,...o});
+let C=null,ev=null,evT=8;
+function init(){C={vito:mk('维托','#222',null,480,150,['“今晚玩得开心，但别忘了这是谁的房子。”','“酒可以多喝，话要少说。”','“那幅画？朋友送的。很好的朋友。”'],'',{v:34}),
+ bar:mk('酒保马克','#f1ede6',LK('#3a2a20','short'),140,48,['“喝什么？”'],'',{stay:1}),
+ g:[mk('保镖','#17171a',LK('#222','short','leather'),440,170,['“别靠太近。”'],'',{guard:1,v:50}),mk('保镖','#17171a',LK('#555','bald','leather'),530,170,['“看什么？”'],'',{guard:1,v:50}),mk('门口保镖','#17171a',LK('#222','bald','leather'),400,710,['“出去了今晚还能回来。手脚干净点。”'],'',{stay:1}),mk('巡逻保镖','#17171a',LK('#6a4a2a','short','leather'),480,420,['“有事找我，别找老板。”','“泳池边滑，喝了酒别过去。”'],'',{})],
+ w:[mk('歌手伊莎贝尔','#b8233a',LK('#2a1410','long'),150,380,['“十点我唱一首，你要听。”','“维托喜欢老歌，因为老歌不会告密。”'],'“他书房抽屉里锁着一张老照片，照片上有个女人。别提是我说的。”'),
+  mk('记者索菲','#2e6f8f',LK('#c9a13b','curly'),270,150,['“我是……花店的。对，花店。”','“你注意到没有？收藏室的画换过位置。”'],'“我在写报道。那些画三年前就报了失窃。你什么都没听见。”'),
+  mk('调香师卡米耶','#6a4a9a',LK('#4a2a1a','long'),760,660,['“露台的空气比里面干净。”','“每个人身上都有味道，撒谎的人是酸的。”'],'“保镖换班的时候，门口会空半分钟。你自己掂量。”'),
+  mk('舞者妮可','#d6336c',LK('#e07a3a','long'),220,350,['“别光站着！”','“这地板我跳穿过两双鞋。”'],'“维托心情好的时候，会在牌室多放几把。”')],
+ m:[mk('银行家','#4a5568',LK('#999','short'),800,450,['“再来一张牌……不，等等。”','“钱放在地板下面最安全。”'],''),mk('富家少爷','#2f6a4a',LK('#c9a13b','short'),200,195,['“我爸认识维托。大概。”','“这香槟一瓶顶你一个月吧？”'],'')]};
+ ev=null;evT=8}
+const all=()=>[C.vito,C.bar,...C.g,...C.w,...C.m];
+const say=(p,s,d=3)=>{p.say=s;p.sayT=d};
+function go(p,x,y,then){const a=roomAt(p.x,p.y),b=roomAt(x,y),q=[];if(a!==b){let cy=p.y;if(a>=0){cy=DY[a];q.push([a<3?340:620,cy],[480,cy])}else q.push([480,p.y]);if(b>=0)q.push([480,DY[b]],[b<3?340:620,DY[b]]);else q.push([480,y])}q.push([x,y]);p.path=q;p.then=then;p.hold=0}
+const present=k=>ev&&ev.type===k&&!ev.done;
+const once=k=>{if(!gang.vd||gang.vd.d!==day)gang.vd={d:day};if(gang.vd[k])return false;gang.vd[k]=1;return true};
+const reward=(k,fav,rep2,c,msg)=>{const ok=once(k);if(ok){gang.fav+=fav;repAdd(0,rep2);coins+=c;save()}note(msg+(ok?(fav?'　大佬好感 +'+fav:'')+(rep2?'　声望 +'+rep2:'')+(c?'　金币 +'+c:''):''),4);if(ev)ev.done=1};
+function start(){const W=Object.entries({toast:30,dance:35,drunk:20,necklace:12,dark:3}).filter(([x])=>(!ev||x!==ev.type)&&(x!=='dark'||gang.darkDay!==day));let r=Math.random()*W.reduce((n,e)=>n+e[1],0);const k=(W.find(e=>(r-=e[1])<0)||W[0])[0];if(k==='dark')gang.darkDay=day;ev={type:k,tm:22};
+ if(k==='toast'){note('🥂 维托敲了敲杯子：“各位，到大厅来。”',4);go(C.vito,480,300,()=>say(C.vito,'“敬朋友。敬守口如瓶的朋友。”',6));[...C.w,...C.m].forEach((p,i)=>go(p,420+(i%3)*60,370+(i/3|0)*55,()=>say(p,'🥂',8)))}
+ if(k==='dance'){note('🎵 舞厅的音乐响了起来。',4);[...C.w,C.m[1]].forEach((p,i)=>go(p,70+i*58,360+(i%2)*70,()=>{p.dance=1;p.hold=18}))}
+ if(k==='drunk'){const v=C.w[1];go(v,270,150);ev.d=mk('醉汉','#8a6a2a',LK('#6a4a2a','short'),310,160,['“别走嘛……”'],'',{stay:1});say(ev.d,'“记者小姐，陪我喝一杯嘛！”',6);note('酒吧间有人在闹事。',4)}
+ if(k==='necklace'){const v=pickOne(C.w),[x,y]=pickOne(SPOT[pickOne([0,1,3,4,5])]);ev.v=v;ev.item=[x+20,y+16];say(v,'“我的项链呢？！”',7);note(v.n+'的项链不见了。',4)}
+ if(k==='dark'){ev.tm=9;note('啪——全屋停电了！',4);C.g.slice(0,2).forEach(p=>{go(p,C.vito.x+(Math.random()<.5?-30:30),C.vito.y);p.v=130});say(C.vito,'“都别动。”',5)}}
+function tick(dt){if(!C)init();
+ if((evT-=dt)<=0){start();evT=rnd(35,50)}
+ if(ev&&(ev.tm-=dt)<=0&&!ev.over){ev.over=1;ev.done=1;C.g.forEach(p=>{if(p.guard)p.v=50});[...C.w,...C.m].forEach(p=>{p.dance=0;p.hold=0});if(ev.type==='dark')note('灯亮了。维托慢慢收起了手里的东西。',4);
+  if(ev.d){const d=ev.d,gd=C.g[3];go(gd,d.x-24,d.y,()=>{say(gd,'“你，出去。”');go(d,480,730,()=>ev.d===d&&(ev.d=null));d.stay=0;go(gd,480,640)})}}
+ for(const p of [...all(),...(ev&&ev.d?[ev.d]:[])]){p.sayT-=dt;const q=p.path[0];
+  if(q){if(dist(p,me)<26&&!p.guard&&p!==ev?.d)continue;const dx=q[0]-p.x,dy=q[1]-p.y,d=Math.hypot(dx,dy),m=p.v*dt;if(d<=m){p.x=q[0];p.y=q[1];p.path.shift();if(!p.path.length&&p.then){const f=p.then;p.then=null;f()}}else{p.x+=dx/d*m;p.y+=dy/d*m}continue}
+  if(p.stay||(p.hold-=dt)>0)continue;
+  if(p.guard){const i=C.g.indexOf(p),v=C.vito,tx=v.x+(i?38:-38),ty=v.y+8;if(Math.hypot(tx-p.x,ty-p.y)>20&&!v.path.length)go(p,tx,ty);else if(v.path.length&&(p.wait-=dt)<=0){p.wait=.8;go(p,tx,ty)}continue}
+  if((p.wait-=dt)<=0){p.wait=rnd(4,11);const [x,y]=pickOne(SPOT[Math.random()*SPOT.length|0]);go(p,x,y);if(Math.random()<.5)say(p,pickOne(p.lines))}}}
+function drinks(msg){const L=[['红酒',12,3,'暖意从胃里升起来'],['香槟',25,6,'气泡直冲脑门'],['维托的私藏',60,12,'一口下去，眼眶都热了']];
+ openPanel('宅邸吧台','<p>金币 '+coins+' · '+(msg||'马克擦着杯子等你开口。喝了回血。')+'</p>'+L.map((d,i)=>'<div class="row"><span><b>'+d[0]+'</b><br>'+d[1]+' 金币 · 生命 +'+d[2]+'</span><button data-dr="'+i+'">来一杯</button></div>').join(''));
+ $('panel').querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>{const d=L[b.dataset.dr];if(coins<d[1])return drinks('金币不够');coins-=d[1];me.hp=Math.min(maxHp(),me.hp+d[2]);save();drinks(d[3]+'。')})}
+function talk(p){say(p,pickOne(p.lines),4);if(!p.tip){note(p.n+'：'+p.say,4);return}
+ openPanel(p.n,'<p>'+p.say+'</p><div class="row"><span>请她喝一杯（20 金币）</span><button data-t>请客</button></div>');
+ $('panel').querySelector('[data-t]').onclick=()=>{if(coins<20){note('金币不够',2);return}coins-=20;save();openPanel(p.n,'<p>她接过杯子，压低了声音：</p><p>'+p.tip+'</p>')}}
+villaActs=function(out){if(!C)init();const near=(x,y,r=52)=>dist(me,{x,y})<r,v=C.vito;
+ if(me.y>690&&Math.abs(me.x-480)<80)out.push(['出门',leave]);
+ if(present('drunk')&&near(ev.d.x,ev.d.y))out.push(['拦住醉汉',()=>{say(ev.d,'“行行行……我走。”');ev.tm=0;reward('drunk',1,1,0,'你挡在两人中间，醉汉怂了。')}]);
+ if(present('necklace')){if(ev.item&&near(...ev.item,40))out.push(['捡起项链',()=>{ev.item=null;ev.tm=40;note('你捡到了项链，拿去还给'+ev.v.n+'。',4)}]);else if(!ev.item&&near(ev.v.x,ev.v.y))out.push(['归还项链',()=>{say(ev.v,'“你真是个好人。”');reward('necklace',1,0,60,'她把项链戴了回去。')}])}
+ if(present('toast')&&near(v.x,v.y,140))out.push(['跟着举杯',()=>reward('toast',1,1,0,'维托朝你点了点头。')]);
+ if(present('dance')&&roomAt(me.x,me.y)===1)out.push(['一起跳舞',()=>reward('dance',0,2,0,'你踩了两次别人的脚，但大家都笑了。')]);
+ if(near(v.x,v.y))out.push(['拜见维托',openBoss]);
+ if(near(140,100,60))out.push(['点酒',()=>drinks()]);
+ const p=[...C.w,...C.m,...C.g].filter(p=>near(p.x,p.y,44)).sort((a,b)=>dist(me,a)-dist(me,b))[0];if(p)out.push(['和'+p.n+'聊天',()=>talk(p)]);
+ if(near(735,655,120))out.push([gang.party===day?'宴会已散':'入席应酬',()=>gang.party===day?note('今晚的宴会已经散了，明天再来',4):openBanquet(0,0)]);
+ if(near(800,365,115))out.push(['玩21点',()=>bjShow()]);
+ if(near(130,620,60))out.push(['参观酒窖',()=>tour('cellar')],['搬开最里面的酒桶',()=>{if(known.v_b){note('桶后已经空了。',2);return}known.v_b=1;add(bag,'s_bar');note('桶后是一道暗格——里面躺着一根纪念金条。你把桶推回去，当什么都没发生。',6);save()}]);
+ if(near(860,120,70))out.push(['参观收藏室',()=>tour('gallery')]);return out};
+{const _b=buildRoomSolids;buildRoomSolids=function(){return inside.name===VILLA&&!yard?[...WL,...FU].map(([x,y,w,h])=>({x,y,w,h})):_b()}}
+{const _d=drawBig;drawBig=function(){if(inside.name!==VILLA)return _d();if(!C)init();
+ box(0,0,960,760,'#34262c');box(430,0,100,760,'#8a1f2c');box(426,0,4,760,'#d4a017');box(530,0,4,760,'#d4a017');
+ RM.forEach(([n,x,y,w,h,c],i)=>{box(x,y,w,h,c);text(n,x+w/2,y+22,14,'#ffd166')});
+ for(let i=0;i<6;i++)for(let j=0;j<4;j++)box(60+i*42,320+j*45,40,43,present('dance')?['#d6336c','#3a6fd8','#e8c15a'][(i+j+(t*3|0))%3]:(i+j)%2?'#4a3d66':'#382e52');
+ box(40,60,200,30,'#7a4a2a');for(let i=0;i<9;i++)box(50+i*21,32,8,22,['#2f9a4a','#b8433a','#e8c15a'][i%3]);
+ box(420,92,120,34,'#5a3d2b');dot(450,108,4,'#ffd166');box(20,260,150,36,'#17171a');text('♪ 舞台',95,283,12,'#fff');
+ for(let i=0;i<8;i++)dot(44+(i%2)*40,578+(i/2|0)*38,18,'#8a6a45');
+ box(890,40,50,160,'#d4a017');for(let i=0;i<3;i++)box(896,48+i*50,38,40,['#7e9bb0','#b8433a','#6f9a55'][i]);
+ box(720,330,160,70,'#5a3d2b');box(726,336,148,58,'#1f6b3f');for(let i=0;i<4;i++)box(750+i*26,354,16,22,'#f6f1e2');
+ box(660,540,150,90,'#e8e0d0');box(668,548,134,74,'#4aa8d0');box(660,680,200,44,'#f1e8d2');for(let i=0;i<6;i++)dot(682+i*32,702,8,'#fff');
+ WL.forEach(([x,y,w,h])=>box(x,y,w,h,'#d4a017'));box(450,746,60,14,'#4a3a30');
+ glow(480,360,200,.18);glow(180,380,150,.12);
+ if(ev&&ev.item&&!ev.over){dot(...ev.item,5,'#ffe27a');text('✨',ev.item[0],ev.item[1]-8,14,'#fff')}
+ const ps=[...all(),...(ev&&ev.d?[ev.d]:[])].sort((a,b)=>a.y-b.y);
+ for(const p of ps){const y=p.y+(p.dance?Math.sin(t*9+p.x)*4:0);if(p===C.vito)ownerPerson(p.x,y,'维托');else person(p.x,y,p.col,undefined,p.look);text(p.n,p.x,y+22,10,p===C.vito?'#ffd166':'#fff')}
+ if(present('dark')){g.fillStyle='rgba(0,0,10,.86)';g.fillRect(0,0,960,760)}
+ for(const p of ps)if(p.sayT>0){g.font='700 12px system-ui';const w=g.measureText(p.say).width+12,x=Math.max(w/2,Math.min(960-w/2,p.x));box(x-w/2,p.y-52,w,19,'#fff');text(p.say,x,p.y-38,12,'#222')}}}
+{const _u=update;update=function(dt){_u(dt);if(inside&&inside.name===VILLA&&!yard){if(!paused)tick(dt)}else C=null}}}
 </script></body></html>
