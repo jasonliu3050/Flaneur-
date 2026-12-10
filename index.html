@@ -72,13 +72,32 @@ button:focus-visible{outline:3px solid var(--accent)}
 #dlist .drow.lock{color:#7a7467}#dlist .drow.on.lock{background:#6a6f7a;color:#e8e4d8}
 #dwheel #dinfo{min-height:2.6em;font-size:.8rem;margin:8px 0;color:#4a4436}
 #dwheel .dbtns{display:flex;gap:8px;justify-content:center}
+/* 钓鱼搏鱼 HUD */
+#fightHud{left:max(16px,env(safe-area-inset-left,0px));bottom:max(30px,env(safe-area-inset-bottom,0px));width:min(calc(100vw - 170px),320px);padding:6px 10px 5px;z-index:2}
+#fightHud[data-s=danger]{border-color:var(--red);box-shadow:0 0 0 3px #b8433a66;animation:fhShake .12s linear infinite}
+@keyframes fhShake{0%{transform:translate(0,0)}25%{transform:translate(-1.5px,1px)}50%{transform:translate(1.5px,-1px)}75%{transform:translate(-1px,-1px)}100%{transform:translate(0,0)}}
+#fightHud .fhTop{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;margin-bottom:4px}
+#fightHud .fhTop span{color:var(--accent)}
+#fightHud[data-s=danger] .fhTop span,#fightHud[data-s=dash] .fhTop span{color:var(--red)}
+#fightHud .fhRow{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.7rem}
+#fightHud em{font-style:normal;width:2.4em;opacity:.7}
+#fightHud .fhBar{position:relative;flex:1;height:12px;border:2px solid var(--ink);border-radius:7px;background:#e4dac3}
+#fightHud .fhBar i{position:absolute;top:0;bottom:0}
+#fightHud .fhBar .s{left:0;width:8%;background:#b9c3d6;border-radius:5px 0 0 5px}
+#fightHud .fhBar .g{left:30%;width:45%;background:#7fb069}
+#fightHud .fhBar .y{left:75%;width:13%;background:#f0c24b}
+#fightHud .fhBar .r{left:88%;width:12%;background:#d9463a;border-radius:0 5px 5px 0}
+#fhT{position:absolute;top:-5px;bottom:-5px;left:30%;width:5px;margin-left:-2.5px;background:var(--ink);border:1px solid #fff;border-radius:3px}
+#fightHud .fhBar.p{overflow:hidden}
+#fightHud .fhBar.p u{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);text-decoration:none}
+#fightHud .fhTip{font-size:.62rem;opacity:.6;text-align:center;margin-top:2px}
 </style>
 <div id="game">
 <canvas id="c" aria-label="巴黎风格的俯视角冒险游戏"></canvas>
 <div class="chip" id="stat"></div><div class="chip" id="zone" role="button" aria-label="展开菜单：角色、背包、任务、地图"></div><div class="chip" id="msg"></div><div class="chip" id="msgMini" hidden role="button" aria-label="有新提示，点一下查看">💬</div>
 <div id="menu" hidden><button id="setBtn">设置</button><button id="meBtn">角色</button><button id="bagBtn">背包</button><button id="logBtn">任务</button><button id="mapBtn">地图</button></div><div id="acts"></div>
 <div id="pedals" hidden><button id="gas" aria-label="加速">加速</button><button id="brake" aria-label="刹车">刹车</button></div><div id="wheel" hidden></div><button id="tool" aria-label="单击使用，按住滑动控制方向；双击后上拉切换工具"></button><button id="rot" hidden aria-label="旋转家具"><span>⟳</span><b>旋转</b></button>
-<div id="panel" hidden></div><div id="ghost" hidden></div>
+<div class="chip" id="fightHud" hidden data-s="ok"><div class="fhTop"><b id="fhName">水里的家伙</b><span id="fhS">按住收线</span></div><div class="fhRow"><em>张力</em><div class="fhBar"><i class="s"></i><i class="g"></i><i class="y"></i><i class="r"></i><b id="fhT"></b></div></div><div class="fhRow"><em>鱼线</em><div class="fhBar p"><u id="fhP"></u></div></div><div class="fhTip">按住收线 · 松手放线 · 指针别进红区</div></div><div id="panel" hidden></div><div id="ghost" hidden></div>
 </div>
 <script>
 let errBox=null,errSeen={};function showErr(e,where){try{const m=(e&&(e.message||e))+'';const st=((e&&e.stack)||'').split('\n').slice(0,3).join(' | ');const k=m+st;if(errSeen[k])return;errSeen[k]=1;
@@ -284,8 +303,8 @@ function gxFoe(n,r){let b=null,bd=r;for(const o of npcs){if(o===n||o.hp<=0||!(o.
 function gxThink(n,dt){
  if(inside||n.tame)return false;
  const dm=dist(n,me),inBase=Math.hypot(n.x-GX.cx,n.y-GX.gy)<420;
- if(n.angry){if(dm>650){n.cal=(n.cal||0)+dt;if(n.cal>8){n.angry=false;n.cal=0;gxHome(n)}}else n.cal=0;return false}
- if(rep.street<60&&((inBase&&dm<300)||dm<100)){n.angry=true;for(const o of npcs)if(o.gx&&o!==n&&dist(o,n)<500)o.angry=true;
+ if(n.angry){if(los(n,me))n.nl=0;else n.nl=(n.nl||0)+dt;if(dm>650||n.nl>4){n.cal=(n.cal||0)+dt;if(n.cal>8){n.angry=false;n.cal=0;gxHome(n)}}else n.cal=0;return false}
+ if(rep.street<60&&((inBase&&dm<300)||dm<100)&&los(n,me)){n.angry=true;n.nl=0;for(const o of npcs)if(o.gx&&o!==n&&dist(o,n)<500&&los(o,n))o.angry=true,o.nl=0;
   if(t>GX.say){GX.say=t+20;note(inBase?'铁蝎帮：擅闯据点，干掉他！':'铁蝎帮：滚开，别挡路！',3)}return false}
  n.mt-=dt;n.pt-=dt;
  const f=n.mode==='back'?null:gxFoe(n,330);
@@ -1104,7 +1123,7 @@ function pruneQuick(){let ch=0;for(let i=0;i<quick.length;i++){const id=quick[i]
 const addAmmo=(id,q)=>add(bag,id,Math.min(q,ITEMS[id].max-count(id)));
 function toolId(){const id=quick[cur];return id&&count(id)?id:'fist'}
 const clamp100=v=>Math.max(0,Math.min(100,v));
-function repAdd(l,g2,direct){if(l<0&&!direct){rep.crime=(rep.crime||0)-l;l=0}rep.legal=clamp100(rep.legal+l);rep.street=clamp100(rep.street+g2)}
+function repAdd(l,g2,direct){if(l<0&&!direct){rep.crime=(rep.crime||0)-l;l=0}rep.legal=Math.max(0,rep.legal+l);rep.street=Math.max(0,rep.street+g2)}
 const pm=()=>(rep.legal>=70?.9:rep.legal<10?1.5:rep.legal<30?1.25:1)*(typeof BPM==='function'?BPM():1),bmm=()=>rep.street>=60?.7:rep.street>=30?.85:rep.street>=10?1:1.6;
 const blockedB=(x,y,r)=>{BH=!inside;try{return blocked(x,y,r)}finally{BH=false}};
 const los=(a,b)=>{if(b===me&&me.hid&&!a.sawHide)return false;const d=Math.hypot(b.x-a.x,b.y-a.y),k=Math.ceil(d/8);for(let i=1;i<k;i++)if(blockedB(a.x+(b.x-a.x)*i/k,a.y+(b.y-a.y)*i/k,2))return false;return true};
@@ -1362,7 +1381,7 @@ if(byMe===true){if(n.k==='civ')repAdd(-6,2);else if(n.k==='cop')repAdd(-4,4);els
  const world=npcs;setTimeout(()=>{if(npcs!==world)return;if(n.tame){if(n.k==='bro'){}else if(pack.includes(n.pal))addPet(n.pal)}else if(n.stray){}else{const m=spawn(n.k,n.hx,n.hy);if(n.k==='dog')setBreed(m,n.breed);if(n.id2&&n.id2!=='tom'){m.id2=n.id2;m.col=n.col}}},20000)}
 function hurtMe(d,crash,body,cop){if(me.safe>0||me.riding)return;if(workout)endWork(false);
  if(me.car){me.safe=crash?.6:.25;const cc0=me.car;carDmg(crash?d*2:d);return}else{const ab=me.armor>0?Math.min(me.armor,d*.7):0;if(ab)me.armor-=ab;me.hp-=d-ab;me.safe=.6;me.cop=cop}
- if(me.hp<=0){const cop=stars>0&&me.cop,lost=Math.floor(coins*(cop?.25:.1));coins-=lost;loot=0;me.bags=0;me.bagV=0;vault=false;hs=null;bkRelock();inside=null;yard=false;if(me.car){me.car=null;me.r=12}let pl=0,ps=0;if(cop){pl=Math.min(rep.legal,Math.max(30,rep.crime||0));ps=Math.min(rep.street,30);rep.legal=clamp100(rep.legal-pl);rep.street=clamp100(rep.street-ps)}if(cop)rep.crime=0;me.hp=60;me.armor=0;me.safe=3;me.cop=0;stars=0;hunt=null;bullets=[];drops=[];[me.x,me.y]=cop?PSTN:START;populate();note((cop?'你被警察抓了，被教训一顿后赶出了警察局':'你昏倒了，醒来回到铁塔广场旁')+(pl?'，信誉 -'+pl:'')+(ps?'，街头声望 -'+ps:'')+(lost?'，身上的钱少了 '+lost+'（存银行更安全）':''),5)}}
+ if(me.hp<=0){const cop=stars>0&&me.cop,lost=Math.floor(coins*(cop?.25:.1));coins-=lost;loot=0;me.bags=0;me.bagV=0;vault=false;hs=null;bkRelock();inside=null;yard=false;if(me.car){me.car=null;me.r=12}let pl=0,ps=0;if(cop){pl=Math.min(rep.legal,Math.max(30,rep.crime||0));ps=Math.min(rep.street,30);rep.legal=Math.max(0,rep.legal-pl);rep.street=Math.max(0,rep.street-ps)}if(cop)rep.crime=0;me.hp=60;me.armor=0;me.safe=3;me.cop=0;stars=0;hunt=null;bullets=[];drops=[];[me.x,me.y]=cop?PSTN:START;populate();note((cop?'你被警察抓了，被教训一顿后赶出了警察局':'你昏倒了，醒来回到铁塔广场旁')+(pl?'，信誉 -'+pl:'')+(ps?'，街头声望 -'+ps:'')+(lost?'，身上的钱少了 '+lost+'（存银行更安全）':''),5)}}
 const burstQ=[];function burstStep(dt){for(const q of burstQ)q.t-=dt;for(let i=0;i<burstQ.length;i++){const q=burstQ[i];if(q.t<=0){burstQ.splice(i--,1);if(!paused&&take(q.w.ammo)){shoot(me,q.aim,'me','#222',420,q.w.dmg);sfx('gun')}}}}
 /* 警察开枪节奏：每种是 4 小节循环，只有单发(1)和双击(2)。[第几小节起, 发数]，小数表示小节中间；平均射速和原来一样 */
 const COPRHY=[
@@ -1465,9 +1484,10 @@ function use(){if(paused||me.riding)return;if(me.car){note('开车时不能用�
  else if(w.type==='ammo')note('子弹会在开枪时自动使用');
  else if(w.type==='trap')placeTrap(id);
  else if(w.type==='furn'){if(!inside||!owned.includes(inside.name))note('家具只能放在自己的房子里');else{take(id);(furn[key()]||=[]).push({id,x:Math.round(me.x),y:Math.round(me.y),r:rotNow});save()}}
- else if(w.type==='seed'){const fs=!inside?farmSlot(me):null,list=fs?(plants.farm||(plants.farm=[])):inside&&owned.includes(inside.name)?(plants[key()]||=[]):null;
+ else if(w.type==='seed'&&w.crop==='moon'&&!(inside&&owned.includes(inside.name)&&!yard))note('月影草见不得光，只能关起门种在自己屋里',3);
+  else if(w.type==='seed'){const fs=!inside?farmSlot(me):null,list=fs?(plants.farm||(plants.farm=[])):inside&&owned.includes(inside.name)?(plants[key()]||=[]):null;
   if(!list)note('种子要种在自己家、后花园，或橡木村的农地里');else if(fs?list.some(p=>Math.abs(p.x-fs.x)<5&&Math.abs(p.y-fs.y)<5):(list.length>=(yard?60:12)||list.some(p=>dist(p,me)<(yard?18:30))))note(fs?'这一格已经有作物了，换一格':list.length>=(yard?60:12)?'花园已经种满了，先收获或清理一些':'这里太挤了，换个位置');
-  else{const crowd=yard&&!fs?list.filter(p=>p.g!==0&&dist(p,me)<GERM_R).length:0;take(id);list.push({c:w.crop,x:fs?fs.x:Math.round(me.x),y:fs?fs.y:Math.round(me.y),born:day+mins/1440});note('种下了'+CROPS[w.crop].n+'，'+Math.ceil(CROPS[w.crop].days)+' 天后收成'+(crowd>=3?'。这一带种得有点密，不一定每粒都能发芽':''));save()}}
+  else{const crowd=yard&&!fs?list.filter(p=>p.g!==0&&dist(p,me)<GERM_R).length:0;take(id);list.push({c:w.crop,x:fs?fs.x:Math.round(me.x),y:fs?fs.y:Math.round(me.y),born:day+mins/1440});if(w.crop==='moon')moonPlanted(list[list.length-1]);note('种下了'+CROPS[w.crop].n+'，'+Math.ceil(CROPS[w.crop].days)+' 天后收成'+(crowd>=3?'。这一带种得有点密，不一定每粒都能发芽':''));save()}}
  else if(w.type==='rod')fishUse();
  else if(w.type==='crop')note('收成可以交任务，或在杂货店卖掉')
  else if(w.type==='goods'){if(id==='nd_key')ndKeyUse();else if(id==='crowbar')note('这根铁钩，好像可以拿来干嘛用……',3);else note('见不得光的货。去黑市脱手，或交给大佬的人')}}
@@ -1511,7 +1531,8 @@ function leave(){if(!inside)return;hs=null;bkRelock();cr=false;if(inside&&inside
 const key=()=>inside.name+(yard?':g':vault?':v':'');
 const inZone=name=>{const z=zones.find(z=>z.name===name);return !inside&&inR(me.x,me.y,z)};
 const hour=()=>mins/60;
-const dateText=()=>'第'+(1+Math.floor(day/120))+'年 '+(1+Math.floor(day%120/10))+'月'+(1+day%10)+'日';
+const WDN=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'],wday=()=>((Math.floor(day)%7)+7)%7;
+const dateText=()=>'第'+(1+Math.floor(day/120))+'年 '+(1+Math.floor(day%120/10))+'月'+(1+day%10)+'日 '+WDN[wday()];
 const clock=()=>String(Math.floor(mins/60)).padStart(2,'0')+':'+String(Math.floor(mins%60/10)*10).padStart(2,'0');
 function sleep(){const el=mins>=420?1440-mins+420:420-mins;if(mins>=420)day++;mins=420;foodTick(el,.5);me.hp=maxHp();note('睡到早上。'+dateText(),4);births();save()}
 function births(){if(luna&&luna.pregDue&&day>=luna.pregDue){luna.pregDue=0;luna.kids.push({born:day,n:['小满','小橙','小蓝'][luna.kids.length%3]});note('露娜生下了宝宝！',6);remember('宝宝出生了')}
@@ -1863,7 +1884,8 @@ function gate(v,dn){if(dn>150)return 999;const o=OCC[v.b]||(OCC[v.b]=[]);
 function occTick(){for(const n in OCC)OCC[n]=OCC[n].filter(e=>t-e.t<9&&(e.v===bus||cars.includes(e.v))&&!(e.v.a==n&&e.v.s>75))}
 const rel=(c2,o)=>{const dx=o.x-c2.x,dy=o.y-c2.y,cs=Math.cos(c2.ang),sn=Math.sin(c2.ang);return{along:dx*cs+dy*sn,side:dy*cs-dx*sn,d:Math.hypot(dx,dy)}};
 const smoke=(x,y)=>{for(let i=0;i<10;i++)puffs.push({x:x+Math.random()*30-15,y:y+Math.random()*30-15,l:1+Math.random()})};
-function crash(c2){if(dist(c2,me)<500)sfx('crash');c2.stun=2.5;c2.ghost=3.2;c2.spd=0;c2.hits++}
+function crash(c2,rv){if(dist(c2,me)<500)sfx('crash');c2.stun=2.5;c2.ghost=3.2;c2.spd=0;c2.hits++;
+ if(c2.hp===undefined)c2.hp=(CARS[c2.type]||CARS.sedan).hp;c2.hp-=Math.max(0,((rv||0)-40)*.18)}   // 撞击伤害看相对速度，扣的是车的血量
 function driveCar(c2,dt){
  c2.ghost-=dt;if(c2.sw){if(c2.stun>0){c2.stun-=dt;if(Math.random()<dt*4)puffs.push({x:c2.x,y:c2.y,l:1})}return}
  if(c2.stun>0){c2.stun-=dt;if(Math.random()<dt*4)puffs.push({x:c2.x,y:c2.y,l:1});return}
@@ -1896,12 +1918,15 @@ function stepCars(dt){occTick();
    const rv=Math.hypot(Math.cos(a.ang)*a.spd-Math.cos(b.ang)*b.spd,Math.sin(a.ang)*a.spd-Math.sin(b.ang)*b.spd);
    if(!reck&&rv<110){a.ghost=b.ghost=1.6;continue}
    {const dx=b.x-a.x,dy=b.y-a.y,dl=Math.hypot(dx,dy)||1,pu=Math.max(0,(46-dl)/2)+4;a.x-=dx/dl*pu;a.y-=dy/dl*pu;b.x+=dx/dl*pu;b.y+=dy/dl*pu}
-   crash(a);crash(b);smoke((a.x+b.x)/2,(a.y+b.y)/2);if(!inside&&dist(a,me)<320)note('砰！两辆车撞在一起了')}}
- cars=cars.filter(c2=>c2.hits<3||c2.stun>0);
+   crash(a,rv);crash(b,rv);smoke((a.x+b.x)/2,(a.y+b.y)/2);if(!inside&&dist(a,me)<320)note('砰！两辆车撞在一起了')}}
+ /* 被撞到第 3 次、昏迷结束的车：跑车会起火爆炸（留下残骸），其他车照旧直接清掉 */
+ /* 车子血量归零就爆炸；血量低于三成时冒烟 */
+ for(const c2 of cars.filter(o=>o.hp!==undefined&&o.hp<=0&&!o.show&&!o.racer))if(!inside)explode(c2);
+ for(const c2 of cars)if(c2.hp!==undefined&&c2.hp<(CARS[c2.type]||CARS.sedan).hp*.3&&Math.random()<dt*3&&!inside)puffs.push({x:c2.x,y:c2.y,l:.9});
  if(inside){carInsideHits();inKbTick(dt);return}
  if(!me.car&&!me.riding&&carSolid(me.x,me.y,12))unstick();
  for(const c2 of cars){
-  if(me.car){if(c2.ghost<=0&&dist(c2,me)<40){const mc=me.car,rv=Math.hypot(Math.cos(mc.va)*mc.v-Math.cos(c2.ang)*c2.spd,Math.sin(mc.va)*mc.v-Math.sin(c2.ang)*c2.spd);crash(c2);smoke(c2.x,c2.y);move(me,(me.x-c2.x)*.5,(me.y-c2.y)*.5);if(rv>90){note('撞车了！相对时速 '+Math.round(rv/3)+' km/h');crashHit(rv);lunaSaw('crash')}if(me.car)me.car.v*=-.25}}
+  if(me.car){if(!me.car.air&&c2.ghost<=0&&dist(c2,me)<40){const mc=me.car,rv=Math.hypot(Math.cos(mc.va)*mc.v-Math.cos(c2.ang)*c2.spd,Math.sin(mc.va)*mc.v-Math.sin(c2.ang)*c2.spd);crash(c2,rv);smoke(c2.x,c2.y);move(me,(me.x-c2.x)*.5,(me.y-c2.y)*.5);if(rv>90){note('撞车了！相对时速 '+Math.round(rv/3)+' km/h');crashHit(rv);lunaSaw('crash')}if(me.car)me.car.v*=-.25}}
   else if(c2.traffic&&c2.spd>40&&me.safe<=0&&!me.riding){const q=rel(c2,me);
    if(Math.abs(q.along)<34&&Math.abs(q.side)<22){const fast=c2.spd>160,dm=Math.round(Math.max(4,(c2.spd-30)*.25)*.8);note((fast?'一辆快车撞飞了你！时速 ':'你被车碰了一下，时速 ')+Math.round(c2.spd/3)+' km/h，-'+dm);const side=q.side<0?-1:1,push=Math.min(60,15+c2.spd*.28);
     let kx=-Math.sin(c2.ang)*side+Math.cos(c2.ang)*.45,ky=Math.cos(c2.ang)*side+Math.sin(c2.ang)*.45;const kl=Math.hypot(kx,ky)||1;
@@ -1934,8 +1959,8 @@ function kbStep(o,dt){const kb=o.kb;kb.t+=dt;const f=Math.exp(-5.5*dt);kb.vx*=f;
 function kbDraw(o,x,y,fn){const q=kbPose(o);if(!q)return fn();if(!SIL)dot(x+2,y+5,10-q.hop*.3,'rgba(0,0,0,.22)');g.save();g.translate(x,y-q.hop);g.rotate(q.tilt);g.translate(-x,-y);try{fn()}finally{g.restore()}}
 function kbPose(o){const kb=o.kb;if(!kb)return null;const p=Math.min(1,kb.t/.7);return{hop:Math.abs(Math.sin(p*Math.PI*1.7))*(1-p)*16,tilt:Math.sin(p*Math.PI)*.5*kb.side}}
 function crashHit(v){v=Math.abs(v);if(v<90||me.safe>0||!me.car)return;hurtMe(Math.round((v-70)*.15),1,Math.round(Math.max(2,(v-100)*.16)))}
-function carDmg(d){const c=me.car;c.x=me.x;c.y=me.y;c.hp-=d;puffs.push({x:c.x,y:c.y,l:1});if(c.hp<=0)explode(c);else if(c.hp<30&&!c.warned){c.warned=1;note('车着火了！快停车跳车，不然会爆炸！',4)}else if(c.hp<60&&!c.warn2){c.warn2=1;note('车冒烟了！',3)}}
-function carTick(c,dt){if(c.hp===undefined)return;if(me.car===c){c.x=me.x;c.y=me.y}if(c.hp<60&&Math.random()<dt*(c.hp<30?10:4))puffs.push({x:c.x+Math.random()*20-10,y:c.y+Math.random()*20-10,l:1.2});if(c.hp<30&&c.hp>0){c.hp-=3*dt;if(c.hp<=0)explode(c)}}
+function carDmg(d){const c=me.car;c.x=me.x;c.y=me.y;c.hp-=(+d||0)*.5;puffs.push({x:c.x,y:c.y,l:1});if(c.hp<=0)explode(c);else if(c.hp<30&&!c.warned){c.warned=1;note('车着火了！快停车跳车，不然会爆炸！',4)}else if(c.hp<60&&!c.warn2){c.warn2=1;note('车冒烟了！',3)}}
+function carTick(c,dt){if(c.hp===undefined)return;if(me.car===c){c.x=me.x;c.y=me.y}if(c.hp<60&&Math.random()<dt*(c.hp<30?10:4))puffs.push({x:c.x+Math.random()*20-10,y:c.y+Math.random()*20-10,l:1.2});if(c.hp<30&&c.hp>0){c.hp-=1.5*dt;if(c.hp<=0)explode(c)}}
 function explode(c){if(me.car===c){c.x=me.x;c.y=me.y}if(dist(c,me)<900)sfx('boom');scare(c.x,c.y,650);wrecks.push({x:c.x,y:c.y,a:c.ang||0,type:c.type||'sedan',t:0,hc:0});booms.push({x:c.x,y:c.y,l:2.6,T:2.6,deb:Array.from({length:16},()=>({a:Math.random()*6.28,s:90+Math.random()*190,r:2+Math.random()*3}))});shake=.6;scorch.push({x:c.x,y:c.y});if(scorch.length>20)scorch.shift();smoke(c.x,c.y);smoke(c.x,c.y);for(const n of [...npcs])if(!n.friend&&!n.tame&&dist(n,c)<110)damage(n,10,false);
  const inCar=me.car===c;if(inCar){me.car=null;me.r=12;pedal.gas=pedal.brake=false;me.moving=false}
  cars=cars.filter(o=>o!==c);if(!inside&&(inCar||dist(me,c)<100)){me.safe=0;hurtMe(inCar?45:Math.round(45*(1-dist(me,c)/110)))}
@@ -2005,7 +2030,8 @@ function context0(){const out=[];
     const pa=plantAge(p),pt=PLT[p.c]?PLT[p.c].t:[0,0,0,0,0,0];
     if(p.g===0)out.push(['清理没发芽的'+cp.n+'种子',()=>{pl.splice(i,1);note('这粒种子种得太挤，没能发芽。已清理掉');save()}]);
     else if(PLT[p.c]&&pa>=pt[5])out.push(['清理枯死的'+cp.n,()=>{pl.splice(i,1);note('把枯死的'+cp.n+'清理掉了');save()}]);
-    else if(left<=0)out.push(['收获'+cp.n+(pa>=pt[4]?'（已在凋谢）':''),()=>{if(add(bag,p.c)){pl.splice(i,1);note('收获了'+cp.n);save()}else note('背包满了')}]);
+    else if(left<=0&&p.c==='moon')out.push(['收获'+cp.n,()=>moonHarvest(pl,i)]);
+     else if(left<=0)out.push(['收获'+cp.n+(pa>=pt[4]?'（已在凋谢）':''),()=>{if(add(bag,p.c)){pl.splice(i,1);note('收获了'+cp.n);save()}else note('背包满了')}]);
     else out.push([cp.n+' · '+plantStage(p)+' · 还要 '+Math.ceil(left)+' 天',()=>note(cp.n+'已长了 '+Math.floor(pa)+' 天（真实时间），当前：'+plantStage(p))])}
    const f=furn[key()]||[],j=f.findIndex(o=>dist(o,me)<30);
    {const gi=f.find(o=>o.id==='guitar'&&dist(o,me)<54);if(gi)out.push(['弹吉他',openGuitar])}
@@ -2037,7 +2063,7 @@ function context0(){const out=[];
  const eg2=EGGS2.find(e=>!known['e_'+e.id]&&dist(e,me)<52);
  if(eg2)out.push([eg2.lab,()=>{if(!add(bag,'s_'+eg2.id)){note('背包满了');return}known['e_'+eg2.id]=1;if(eg2.hurt)hurtMe(eg2.hurt);note(eg2.txt+SOUV[eg2.id].n+'！拿去黑市拍卖',6);save()}]);
  {const wp=wbags.filter(b=>dist(b,me)<40);if(wp.length)out.push(['拿起',()=>pickWorld(wp)]);if((me.bags||0)>0)out.push(['放下',dropBags])}
-  const car=cars.find(c2=>c2.spd<30&&dist(c2,me)<56);
+  const car=cars.find(c2=>c2.spd<30&&!c2.racer&&dist(c2,me)<56);
  if(car)out.push([car.police?'抢警车':car.traffic?'抢车':'上车',()=>steal(car)]);
  const st=strollers().find(o=>dist(o,me)<45);
  if(st)out.push(['和'+OWNERS[st.shop].who+'聊天',()=>talk(st.shop)]);
@@ -2198,7 +2224,7 @@ let lastTap=0,aimTimer=0,pendingUse=0;
 const TAP_WAIT=200;
 const AIM_DEAD=14,AUTO=['melee','gun','spray'];
 function aimTick(){if(!wheel||!wheel.aim||wheel.open||paused)return;const w=ITEMS[toolId()];if(w&&AUTO.includes(w.type))use()}
-tool.addEventListener('pointerdown',e=>{e.preventDefault();if(wheel)return;try{tool.setPointerCapture(e.pointerId)}catch(x){}
+tool.addEventListener('pointerdown',e=>{e.preventDefault();if(fishHold(e))return;if(wheel)return;try{tool.setPointerCapture(e.pointerId)}catch(x){}
  clearTimeout(pendingUse);const now=performance.now(),dbl=now-lastTap<TAP_WAIT;
  wheel={id:e.pointerId,x:e.clientX,y:e.clientY,ly:e.clientY,open:false,aim:false,dbl,timer:dbl?setTimeout(openWheel,280):0}});
 tool.addEventListener('pointermove',e=>{if(!wheel||wheel.id!==e.pointerId)return;wheel.ly=e.clientY;
@@ -2313,6 +2339,7 @@ function lunaSaw(what,dt=0){if(!luna||!luna.met)return;const close=luna.follow||
  else if(what==='drift'){L.thrill=(L.thrill||0)+dt;if(L.thrill>1.2){L.thrill=-8;if(luna.mood==='happy'||luna.mood==='spark'){feel(2);lsay('哈哈！再来一次！')}else{feel(-1,10);lsay('你想吓死我吗？')}}}
  else if(what==='rob'){feel(-15,45);lsay('抢店？我真看错你了。',4);remember('她看见你抢店')}
  else if(what==='gang'){feel(-3,12);lsay('这种活你也接？',4)}
+ else if(what==='moon'){feel(-1,8);lsay('这味道……你自己小心点。',4)}
  else if(what==='animal'){feel(-10,35);lsay('别伤害它！',4)}
  else if(what==='civ'){feel(-12,40);lsay('他又没惹你！',4)}}
 const once=(k,n=1)=>{luna.used[k]=(luna.used[k]||0)+1;return luna.used[k]<=n};
@@ -2530,7 +2557,7 @@ function villaActs(out){
  if(me.y>240&&Math.abs(me.x-180)<60)out.push(['出门',leave]);
  if(dist(me,{x:180,y:128})<50)out.push(['拜见维托',openBoss]);
  if(dist(me,{x:210,y:250})<46)out.push([gang.party===day?'宴会已散':'入席应酬',()=>gang.party===day?note('今晚的宴会已经散了，明天再来',4):openBanquet(0,0)]);
- if(dist(me,{x:70,y:250})<46)out.push(['上赌桌',()=>openGamble()]);
+ if(dist(me,{x:70,y:250})<46)out.push(['上赌桌',()=>bjShow()]);
  if(dist(me,{x:55,y:195})<46)out.push(['参观酒窖',()=>tour('cellar')]);
  if(dist(me,{x:300,y:200})<46)out.push(['参观收藏室',()=>tour('gallery')]);
  return out}
@@ -2553,10 +2580,6 @@ function endBanquet(s2){gang.party=day;let t3,c=0,fv=0,st=0;
  coins+=c;gang.fav=Math.max(0,gang.fav+fv);repAdd(0,st);
  openPanel('宴会结束','<p>'+t3+'</p><p>'+(c?'金币 +'+c+' · ':'')+'大佬好感 '+(fv>0?'+':'')+fv+' · 街头声望 '+(st>0?'+':'')+st+'</p><p><button data-ok>回到宴会厅</button></p>');
  $('panel').querySelector('[data-ok]').onclick=closePanel;save()}
-function openGamble(msg=''){openPanel('赌桌','<p>金币 '+coins+(msg?'<br><b>'+msg+'</b>':'')+'</p><p>骰子比大小：你和庄家各掷两颗骰子，点数大的赢，平局退钱。</p><p>'+[20,50,100].map(b=>'<button data-bet="'+b+'">押 '+b+'</button>').join(' ')+'</p>');
- $('panel').querySelectorAll('[data-bet]').forEach(b=>b.onclick=()=>{const bet=+b.dataset.bet;if(coins<bet){openGamble('钱不够');return}
-  const d=()=>1+(Math.random()*6|0),a=d()+d(),h=d()+d();let m='你 '+a+' 点，庄家 '+h+' 点：';
-  if(a>h){coins+=bet;m+='赢了 +'+bet}else if(a<h){coins-=bet;m+='输了 -'+bet}else m+='平局，退钱';save();openGamble(m)})}
 function drawVillaFront(h){const cx=h.x+h.w/2;box(h.x-6,h.y-8,h.w+12,10,'#d4a017');box(h.x-10,h.y+h.h-6,10,14,'#d4a017');box(h.x+h.w,h.y+h.h-6,10,14,'#d4a017');
  dot(cx-17,h.y+h.h+3,5,'#d4a017');dot(cx+17,h.y+h.h+3,5,'#d4a017')}
 function drawVilla(){
@@ -2892,6 +2915,7 @@ function think(n,dt){
  if(n.k==='civ'&&n.phone>0){n.act=null;n.phone-=dt;if(n.phone<=0){n.phone=0;callCops(n);n.fleeT=3}return}
  if(n.k==='civ'&&n.fleeT>0){n.act=null;n.fleeT-=dt;const fa=n.fa||(n.fa={x:me.x,y:me.y}),a3=Math.atan2(n.y-fa.y,n.x-fa.x),sp=n.spd*(n.hp<n.max?1.9:2.4);move(n,Math.cos(a3)*sp*dt,Math.sin(a3)*sp*dt);return}
  if(n.k==='civ'&&n.fight>0){n.act=null;n.fight-=dt;if(inside)n.fight=0;else{civBrawl(n,dt);return}}
+ if(n.k==='civ'&&n.addict&&addictThink(n,dt))return;
  if(n.k==='civ'&&n.pr&&persona(n,dt))return;
  if(n.k==='civ'&&civShop(n,dt))return;
  if(n.k==='civ'&&civAct(n,dt))return;
@@ -2934,7 +2958,8 @@ function update(dt){try{slowTick();if(!paused)pruneQuick()}catch(e){}armyTick(dt
  for(const h of hazards){h.t-=dt;if(h.t<=0&&!h.done){h.done=1;const dd=dist(h,me),pad=me.car?14:0;if(!inside&&dd<h.r+pad&&dd>=(h.inner||0)-pad){hurtMe(h.dmg,0,0,h.cop);if(h.w)witchMiss=0}else if(h.w)witchMiss++;shake=.3;smoke(h.x,h.y)}}
  hazards=hazards.filter(h=>!h.done);
  vgTick(dt);bankStep(dt);if(inside&&inside.name==='银行'&&!(vault&&hs))bkCalm(dt);bgTick(dt);if(inside&&vault&&hs)heistTick(dt);if(inside)icUpdate(dt);if(inside&&inside.home)homeUpdate(dt);if(inside&&corpseCarry)indoorCorpseTick();if(inside&&inside.name==='图书馆')libTick(dt);civSweep();
- if(fishing){if(me.moving||me.riding||me.car||inside)fishing=null;else if(!fishing.bite){if((fishing.t-=dt)<=0){fishing.bite=1;fishing.w=1.3;note('有鱼咬钩了！快点工具！',2)}}else if((fishing.w-=dt)<=0){fishing=null;note('鱼跑了……')}}
+ if(fishing){if(me.moving||me.riding||me.car||inside){if(fishing.fight)note('你一动，鱼线就脱手了……',3);fishing=null}else if(fishing.fight)fightTick(dt);else if(!fishing.bite){if((fishing.t-=dt)<=0){fishing.bite=1;fishing.w=1.3;note('有鱼咬钩了！快按工具键提竿！',2)}}else if((fishing.w-=dt)<=0){fishing=null;note('鱼跑了……')}}
+ fhUpdate();
  busStep(dt);
  if(bus&&!me.riding&&!inside&&segDist(me.x,me.y,[bus.x-Math.cos(bus.ang)*40,bus.y-Math.sin(bus.ang)*40],[bus.x+Math.cos(bus.ang)*40,bus.y+Math.sin(bus.ang)*40])<20)unstick();
  if(!inside){for(const n of [...npcs]){if(n.kb&&kbStep(n,dt))continue;think(n,dt);stuckFix(n,dt)};for(const c of corpses)if(c.kb)kbStep(c,dt);shopTick(dt);corpseTick(dt)}binTick(dt);birdTick(dt);bushTick(dt);autoDoor();autoLeave();autoGarden();if(inside){shopInside(dt);if(flaskIn!==inside){flaskIn=inside;flasks=[]}flaskTick(dt);indoorFireTick(dt)}else{flaskIn=null;ifires.length=0}
@@ -4043,7 +4068,7 @@ function villaActs(out){const P=(x,y)=>dist(me,{x,y})<52;
  if(me.y>390&&Math.abs(me.x-280)<70)out.push(['出门',leave]);
  if(P(280,150))out.push(['拜见维托',openBoss]);
  if(P(280,270))out.push([gang.party===day?'宴会已散':'入席应酬',()=>gang.party===day?note('今晚的宴会已经散了，明天再来',4):openBanquet(0,0)]);
- if(P(115,385))out.push(['玩21点',()=>bjShow()]);if(P(445,385))out.push(['德州扑克',()=>hoShow()]);if(P(280,385))out.push(['骰子比大小',()=>openGamble()]);
+ if(P(280,385))out.push(['玩21点',()=>bjShow()]);
  if(P(80,200))out.push(['参观酒窖',()=>tour('cellar')]);
  if(P(40,200))out.push(['搬开最里面的酒桶',()=>{if(known.v_b){note('桶后已经空了。',2);return}known.v_b=1;add(bag,'s_bar');note('桶后是一道暗格——里面躺着一根纪念金条。你把桶推回去，当什么都没发生。',6);save()}]);
  if(P(500,200))out.push(['参观收藏室',()=>tour('gallery')]);return out}
@@ -4060,37 +4085,88 @@ function summon(g){if(!g){closePanel();return}const need=g?['water','wax','page'
 function bossExtra(){const n=['water','wax','page','bone','bell','key'].reduce((a,k)=>a+count('nd_'+k),0);return'<div class="row"><span><b>谈生意</b><br>他收圣母院的“旧东西”：每件 150（手上 '+n+' 件）</span><button onclick="bossAct(1)">出手</button></div><div class="row"><span>打听圣母院的传闻</span><button onclick="bossAct(2)">问</button></div><div class="row"><span>“来一局？”</span><button onclick="bossAct(3)">牌桌</button></div>'}
 function bossAct(k){if(k===1){let c=0;for(const x of ['water','wax','page','bone','bell','key'])while(take('nd_'+x))c++;coins+=c*150;note(c?'维托点着钱：“好货。”金币 +'+c*150:'你手上没有他要的东西。',4)}
  else if(k===2){const L=['“教堂里的石像鬼，眼睛是活的。”','“烛台和石像鬼，要先后动。我年轻时试过。”','“暗门下面睡着人，钥匙在他手里。”','“铜钟上有铜屑，那是守护者的东西。”','“五样东西凑齐，你就能叫醒巴黎。我只想知道，你叫醒的是谁。”'];note(L[Math.min(4,['g_nd_water','g_nd_wax','g_nd_page','g_nd_bone','g_nd_bell'].filter(x=>known[x]).length)],7)}
- else{closePanel();openPanel('牌桌','<p>维托洗着牌：“玩什么？”</p><p><button onclick="bjShow()">21点</button> <button onclick="hoShow()">德州扑克</button> <button onclick="openGamble()">骰子</button></p>')}if(k<3)closePanel()}
-/* 牌 */
-const dk=()=>{const d=[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d};
-const cl=c=>['2','3','4','5','6','7','8','9','10','J','Q','K','A'][c.r-2]+'♠♥♦♣'[c.s],cs=a=>a.map(cl).join(' ');
-const bv=h=>{let v=0,a=0;h.forEach(c=>{v+=c.r>13?(a++,11):c.r>9?10:c.r});while(v>21&&a-->0)v-=10;return v};
-let bj=null;
-function bjShow(m=''){if(!bj){openPanel('21点','<p>金币 '+coins+(m?'<br><b>'+m+'</b>':'')+'</p><p>庄家 17 点以下必须要牌。Blackjack 赔 1.5 倍。</p><p>'+[20,50,100].map(b=>'<button onclick="bjGo('+b+')">押 '+b+'</button>').join(' ')+'</p><p><button onclick="closePanel()">离席</button></p>');return}
- openPanel('21点','<p>押注 '+bj.b+'</p><p>庄家：'+cl(bj.d[0])+' ？</p><p>你：'+cs(bj.p)+'（'+bv(bj.p)+'）</p><p><button onclick="bjHit()">要牌</button> <button onclick="bjEnd()">停牌</button>'+(bj.p.length===2&&coins>=bj.b*2?' <button onclick="bjDbl()">加倍</button>':'')+'</p>')}
-function bjGo(b){if(coins<b){bjShow('钱不够');return}bj={k:dk(),b,p:[],d:[]};bj.p.push(bj.k.pop(),bj.k.pop());bj.d.push(bj.k.pop(),bj.k.pop());if(bv(bj.p)===21)bjEnd();else bjShow()}
-function bjHit(){bj.p.push(bj.k.pop());bv(bj.p)>21?bjEnd():bjShow()}
-function bjDbl(){bj.b*=2;bj.p.push(bj.k.pop());bjEnd()}
-function bjEnd(){const p=bv(bj.p);while(p<=21&&bv(bj.d)<17)bj.d.push(bj.k.pop());const d=bv(bj.d),nat=p===21&&bj.p.length===2;let r,m;
- if(p>21){r=-bj.b;m='爆牌了'}else if(nat&&!(d===21&&bj.d.length===2)){r=Math.floor(bj.b*1.5);m='Blackjack！'}else if(d>21||p>d){r=bj.b;m='你赢了'}else if(p<d){r=-bj.b;m='庄家赢'}else{r=0;m='平局'}
- coins+=r;const s='庄家 '+cs(bj.d)+'（'+d+'）· 你 '+cs(bj.p)+'（'+p+'）：'+m+(r?(r>0?' +':' ')+r:'');bj=null;save();bjShow(s)}
-/* 德州扑克（单挑维托） */
-function ev5(c){const r=c.map(x=>x.r).sort((a,b)=>b-a),f=c.every(x=>x.s===c[0].s),m={};r.forEach(x=>m[x]=(m[x]||0)+1);let u=Object.keys(m).map(Number).sort((a,b)=>m[b]-m[a]||b-a),st=r.every((x,i)=>!i||r[i-1]-x===1)?r[0]:r.join()==='14,5,4,3,2'?5:0;const k=u.map(x=>m[x]).join('');
- const cat=st&&f?8:k[0]==='4'?7:k==='32'?6:f?5:st?4:k[0]==='3'?3:k==='221'?2:k[0]==='2'?1:0;if(st&&(cat===8||cat===4))u=[st];return cat*1e10+u.reduce((a,x)=>a*15+x,0)}
-function ev7(c){let b=0;for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++)b=Math.max(b,ev5(c.filter((_,q)=>q!==i&&q!==j)));return b}
-let ho=null;const HN=['翻牌前','翻牌','转牌','河牌'];
-function hoShow(m=''){if(!ho){openPanel('德州扑克','<p>金币 '+coins+(m?'<br><b>'+m+'</b>':'')+'</p><p>单挑维托。每局双方先下底注，每轮可以过牌、加注（再下 2 倍底注）或弃牌，最后比牌。</p><p>'+[10,25,50].map(b=>'<button onclick="hoGo('+b+')">底注 '+b+'</button>').join(' ')+'</p><p><button onclick="closePanel()">离席</button></p>');return}
- openPanel('德州扑克（'+HN[ho.s]+'）','<p>底池 '+ho.pot+'</p><p>公共牌：'+(ho.bd.length?cs(ho.bd):'（未发）')+'</p><p>你的手牌：'+cs(ho.p)+'</p>'+(m?'<p><b>'+m+'</b></p>':'')+(ho.pend?'<p>维托加注了 '+ho.u+'。</p><p><button onclick="hoCall()">跟注 '+ho.u+'</button> <button onclick="hoFold()">弃牌</button></p>':'<p><button onclick="hoAct(0)">过牌</button> <button onclick="hoAct(1)">加注 '+ho.u*2+'</button> <button onclick="hoFold()">弃牌</button></p>'))}
-function hoGo(u){if(coins<u*8){hoShow('至少要有 8 倍底注的金币');return}coins-=u;ho={k:dk(),u,pot:u*2,s:0,bd:[],pend:0};ho.p=[ho.k.pop(),ho.k.pop()];ho.v=[ho.k.pop(),ho.k.pop()];hoShow()}
-const hoStr=()=>ho.bd.length?ev7([...ho.v,...ho.bd])/1e10/8*1.6+Math.random()*.3:(ho.v[0].r+ho.v[1].r)/28+(ho.v[0].r===ho.v[1].r?.5:0)+Math.random()*.3;
-function hoNext(m){if(ho.s===3){hoEnd();return}ho.s++;ho.bd.push(...[0,0,0].slice(0,ho.s===1?3:1).map(()=>ho.k.pop()));hoShow(m)}
-function hoAct(r){const v=hoStr();if(r){if(coins<ho.u*2){hoShow('钱不够加注');return}coins-=ho.u*2;ho.pot+=ho.u*2;
-  if(v<.5&&Math.random()<.65){coins+=ho.pot;const w=ho.pot;ho=null;save();hoShow('维托弃牌，你赢下 '+w);return}ho.pot+=ho.u*2;hoNext('维托跟注。')}
- else if(v>.85||Math.random()<.15){if(coins<ho.u){hoNext('维托没再加。');return}ho.pend=1;hoShow('维托不想放你过去。')}else hoNext('维托也过牌。')}
-function hoCall(){coins-=ho.u;ho.pot+=ho.u*2;ho.pend=0;hoNext('你跟注了。')}
-function hoFold(){ho=null;save();hoShow('你弃牌了。')}
-function hoEnd(){const a=ev7([...ho.p,...ho.bd]),b=ev7([...ho.v,...ho.bd]);let m;if(a>b){coins+=ho.pot;m='你赢了 +'+ho.pot}else if(a<b)m='维托赢了';else{coins+=ho.pot>>1;m='平分底池'}
- m+='｜维托的牌：'+cs(ho.v)+'｜公共牌：'+cs(ho.bd);ho=null;save();hoShow(m)}
+ else{closePanel();note('维托洗着牌：“来，坐。”',3);bjShow()}if(k<3)closePanel()}
+/* ===== 21点：六副牌、赌场规则（庄家软17停牌 · Blackjack 3:2 · 保险 2:1 · 加倍 · 分牌 · 投降） ===== */
+const BJ={shoe:[],cut:0,bet:0,last:0,ph:'bet',H:[],D:[],i:0,hide:1,ins:0,msg:'',busy:0,st:{n:0,w:0,l:0,p:0,net:0}},BJMIN=10,BJMAX=2000;
+const bjSleep=ms=>new Promise(r=>setTimeout(r,ms));
+function bjShoe(){const d=[];for(let k=0;k<6;k++)for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}BJ.shoe=d;BJ.cut=Math.floor(d.length*.25)}
+const bjDraw=()=>{if(!BJ.shoe.length)bjShoe();const c=BJ.shoe.pop();c.n=1;return c};
+const bjPt=c=>c.r>13?11:c.r>9?10:c.r;
+const bjVal=a=>{let v=0,ac=0;for(const c of a){v+=bjPt(c);if(c.r>13)ac++}while(v>21&&ac>0){v-=10;ac--}return{t:v,soft:ac>0}};
+const bjIsBJ=h=>h.c.length===2&&!h.sp&&bjVal(h.c).t===21;
+const bjCard=(c,back)=>{if(back)return'<div class="bjc back"></div>';const R=['2','3','4','5','6','7','8','9','10','J','Q','K','A'][c.r-2],S='♠♥♦♣'[c.s];return'<div class="bjc'+(c.s===1||c.s===2?' red':'')+(c.n?' new':'')+'"><b>'+R+'</b><i>'+S+'</i></div>'};
+const bjTxt=a=>{const v=bjVal(a);return v.t+(v.soft&&v.t<21?'（软）':'')};
+function bjVis(){return !$('panel').hidden&&$('bjt')}
+function bjR(){const el=bjVis();if(!el)return;
+ const P=BJ.ph,H=BJ.H,cur=H[BJ.i];let h='';
+ h+='<div class="bjtop"><span>金币 <b>'+coins+'</b></span><span>本桌 '+(BJ.st.net>=0?'+':'')+BJ.st.net+'　共 '+BJ.st.n+' 手（胜 '+BJ.st.w+' 负 '+BJ.st.l+' 平 '+BJ.st.p+'）</span></div>';
+ h+='<div class="bjsign">BLACKJACK 赔 3 : 2<br>庄家软 17 停牌　·　保险 2 : 1　·　限注 '+BJMIN+' – '+BJMAX+'</div>';
+ h+='<div class="bjrow"><div class="bjlab">庄家'+(BJ.D.length?'　'+(BJ.hide?bjPt(BJ.D[0]):bjTxt(BJ.D)):'')+'</div><div class="bjcards">'+BJ.D.map((c,i)=>bjCard(c,i===1&&BJ.hide)).join('')+'</div></div>';
+ h+='<div class="bjmsg">'+(BJ.msg||'&nbsp;')+'</div>';
+ for(let k=0;k<H.length;k++){const x=H[k];h+='<div class="bjrow'+(P==='play'&&k===BJ.i?' act':'')+'"><div class="bjlab">'+(H.length>1?'第 '+(k+1)+' 手　':'你　')+(x.c.length?bjTxt(x.c):'')+'　押 '+x.bet+(x.tag?'　<em>'+x.tag+'</em>':'')+'</div><div class="bjcards">'+x.c.map(c=>bjCard(c)).join('')+'</div></div>'}
+ let ctl='';
+ if(P==='bet'){ctl+='<div class="bjbet">押注 <b>'+BJ.bet+'</b></div><div class="bjchips">'+[10,50,100,500].map(v=>'<button class="chip c'+v+'" onclick="bjChip('+v+')">'+v+'</button>').join('')+'</div>'
+  +'<div class="bjbtns"><button onclick="bjChip(0)">清除</button>'+(BJ.last?'<button onclick="bjChip(-1)">上一局 '+BJ.last+'</button>':'')+'<button class="go" onclick="bjDeal()"'+(BJ.bet<BJMIN?' disabled':'')+'>发牌</button></div>'}
+ else if(P==='ins'){ctl+='<div class="bjbtns"><span>庄家明牌是 A，买保险吗？（花 '+Math.ceil(H[0].bet/2)+'，庄家有 Blackjack 就赔 2 倍）</span><button onclick="bjIns(1)">买保险</button><button onclick="bjIns(0)">不买</button></div>'}
+ else if(P==='play'&&!BJ.busy&&cur){const can2=cur.c.length===2&&coins>=cur.bet;
+  ctl+='<div class="bjbtns"><button class="go" onclick="bjHit()">要牌</button><button onclick="bjStand()">停牌</button>'
+   +(can2&&!cur.sp2?'<button onclick="bjDouble()">加倍</button>':'')
+   +(can2&&H.length<4&&cur.c.length===2&&bjPt(cur.c[0])===bjPt(cur.c[1])&&!cur.sp2?'<button onclick="bjSplit()">分牌</button>':'')
+   +(H.length===1&&cur.c.length===2&&!cur.sp?'<button onclick="bjSur()">投降</button>':'')+'</div>'}
+ else if(P==='over'){ctl+='<div class="bjbtns"><button class="go" onclick="bjAgain()">再来一局</button><button onclick="closePanel()">离席</button></div>'}
+ el.innerHTML='<div class="bjf">'+h+'<div class="bjctl">'+ctl+'</div></div>';
+ for(const c of [...BJ.D,...BJ.H.flatMap(x=>x.c)])c.n=0}
+function bjShow(){openPanel('21点','<style>#bjt .bjf{background:radial-gradient(ellipse at 50% 30%,#2a9a5c,#0e5a34);border:7px solid #5a3d2b;border-radius:20px;padding:10px 10px 14px;color:#fff;max-width:480px;box-shadow:inset 0 0 30px rgba(0,0,0,.45)}#bjt .bjtop{display:flex;justify-content:space-between;gap:8px;font-size:.72rem;opacity:.9;flex-wrap:wrap}#bjt .bjsign{text-align:center;font:700 .72rem Georgia,serif;letter-spacing:.08em;color:#f0d98a;margin:8px 0;line-height:1.5;border-top:1px solid rgba(240,217,138,.4);border-bottom:1px solid rgba(240,217,138,.4);padding:4px 0}#bjt .bjrow{margin:6px 0;padding:6px;border-radius:12px;min-height:94px}#bjt .bjrow.act{background:rgba(255,255,255,.12);outline:2px solid #f0d98a}#bjt .bjlab{font-size:.8rem;font-weight:700;margin-bottom:4px}#bjt .bjlab em{font-style:normal;background:#f0d98a;color:#3a2a10;border-radius:8px;padding:1px 7px;margin-left:4px}#bjt .bjcards{display:flex;min-height:66px}#bjt .bjc{width:46px;height:64px;margin-right:-12px;background:#fffdf6;color:#1b1b20;border-radius:7px;box-shadow:-2px 2px 5px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 1.05rem Georgia,serif;line-height:1.05}#bjt .bjc i{font-style:normal;font-size:1.25rem}#bjt .bjc.red{color:#c0262d}#bjt .bjc.back{background:repeating-linear-gradient(45deg,#8c1d2c 0 5px,#b3303f 5px 10px);border:3px solid #fffdf6}#bjt .bjc.new{animation:bjIn .35s ease-out}@keyframes bjIn{from{transform:translate(140px,-100px) rotate(30deg) scale(.7);opacity:0}to{transform:none;opacity:1}}#bjt .bjmsg{text-align:center;font-weight:800;min-height:1.4em;color:#ffe9a0;text-shadow:0 1px 2px #000;padding:2px 0}#bjt .bjctl{margin-top:8px;text-align:center}#bjt .bjbet{font-size:.95rem;margin-bottom:6px}#bjt .bjchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#bjt .chip{width:54px;height:54px;border-radius:50%;border:4px dashed #fff;color:#fff;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.5);padding:0;background:#555}#bjt .c10{background:#2b6fc0}#bjt .c50{background:#2f9a4a}#bjt .c100{background:#222}#bjt .c500{background:#8e44ad}#bjt .bjbtns{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}#bjt .bjbtns span{flex-basis:100%;font-size:.78rem}#bjt .bjbtns button{min-width:68px}#bjt .go{background:#f0d98a;border-color:#3a2a10;color:#3a2a10}#bjt button:disabled{opacity:.4}</style><div id="bjt"></div>');
+ if(BJ.ph==='bet'&&!BJ.bet&&BJ.last)BJ.bet=Math.min(BJ.last,coins,BJMAX);bjR()}
+function bjChip(v){if(BJ.ph!=='bet')return;if(v===0)BJ.bet=0;else if(v===-1)BJ.bet=Math.min(BJ.last,coins,BJMAX);else BJ.bet=Math.min(BJ.bet+v,coins,BJMAX);bjR()}
+function bjAgain(){BJ.ph='bet';BJ.H=[];BJ.D=[];BJ.msg='';BJ.bet=Math.min(BJ.last,coins,BJMAX);if(BJ.bet<BJMIN)BJ.bet=0;bjR()}
+async function bjDeal(){if(BJ.ph!=='bet'||BJ.busy)return;if(BJ.bet<BJMIN){BJ.msg='最少押 '+BJMIN;bjR();return}if(coins<BJ.bet){BJ.msg='钱不够';bjR();return}
+ BJ.busy=1;const b=BJ.bet;coins-=b;BJ.last=b;BJ.ph='deal';BJ.ins=0;BJ.msg='';
+ if(BJ.shoe.length<=BJ.cut){bjShoe();BJ.msg='荷官洗牌…'}
+ BJ.H=[{c:[],bet:b}];BJ.D=[];BJ.hide=1;BJ.i=0;bjR();await bjSleep(350);
+ for(const t of ['p','d','p','d']){(t==='p'?BJ.H[0].c:BJ.D).push(bjDraw());bjR();await bjSleep(380)}
+ BJ.busy=0;BJ.msg='';
+ if(bjPt(BJ.D[0])===11){BJ.ph='ins';if(coins<Math.ceil(b/2)){bjIns(0);return}bjR();return}
+ bjPeek()}
+function bjIns(buy){if(BJ.ph!=='ins')return;if(buy){const c=Math.ceil(BJ.H[0].bet/2);if(coins>=c){coins-=c;BJ.ins=c}}bjPeek()}
+async function bjPeek(){const d=BJ.D,up=bjPt(d[0]),dbj=bjVal(d).t===21;BJ.ph='deal';
+ if(up>=10){BJ.msg='庄家看了一眼底牌…';bjR();BJ.busy=1;await bjSleep(900);BJ.busy=0}
+ if(dbj&&up>=10){BJ.hide=0;if(BJ.ins){coins+=BJ.ins*3}return bjSettle('庄家是 Blackjack！'+(BJ.ins?'保险赔了 '+BJ.ins*2:''))}
+ if(BJ.ins)BJ.msg='庄家没有 Blackjack，保险输了';
+ if(bjIsBJ(BJ.H[0])){BJ.hide=0;return bjSettle('Blackjack！3 赔 2')}
+ BJ.ph='play';bjR()}
+function bjNext(){const H=BJ.H;BJ.msg=BJ.msg;
+ while(BJ.i<H.length&&H[BJ.i].done)BJ.i++;
+ if(BJ.i>=H.length)return bjDealer();
+ const x=H[BJ.i];
+ if(x.c.length===1){BJ.busy=1;bjR();setTimeout(()=>{x.c.push(bjDraw());bjR();setTimeout(()=>{BJ.busy=0;if(x.sp2||bjVal(x.c).t===21){x.done=1;if(bjVal(x.c).t===21&&!x.sp2)x.tag='21 点';bjNext()}else bjR()},380)},380);return}
+ BJ.ph='play';bjR()}
+function bjHit(){if(BJ.ph!=='play'||BJ.busy)return;const x=BJ.H[BJ.i];BJ.busy=1;x.c.push(bjDraw());bjR();setTimeout(()=>{const v=bjVal(x.c).t;if(v>21){x.done=1;x.tag='爆牌';bjR();setTimeout(()=>{BJ.busy=0;bjNext()},550)}else if(v===21){BJ.busy=0;x.done=1;bjNext()}else{BJ.busy=0;bjR()}},380)}
+function bjStand(){if(BJ.ph!=='play'||BJ.busy)return;BJ.H[BJ.i].done=1;bjNext()}
+function bjDouble(){if(BJ.ph!=='play'||BJ.busy)return;const x=BJ.H[BJ.i];if(coins<x.bet||x.c.length!==2)return;coins-=x.bet;x.bet*=2;x.dbl=1;BJ.busy=1;x.c.push(bjDraw());bjR();
+ setTimeout(()=>{x.done=1;if(bjVal(x.c).t>21)x.tag='爆牌';bjR();setTimeout(()=>{BJ.busy=0;bjNext()},550)},450)}
+function bjSplit(){if(BJ.ph!=='play'||BJ.busy)return;const x=BJ.H[BJ.i];if(coins<x.bet||x.c.length!==2||BJ.H.length>=4)return;coins-=x.bet;
+ const ace=x.c[0].r>13,y={c:[x.c.pop()],bet:x.bet,sp:1,sp2:ace};x.sp=1;x.sp2=ace;BJ.H.splice(BJ.i+1,0,y);BJ.busy=1;bjR();
+ setTimeout(()=>{x.c.push(bjDraw());bjR();setTimeout(()=>{BJ.busy=0;if(ace||bjVal(x.c).t===21){x.done=1;bjNext()}else bjR()},380)},380)}
+function bjSur(){if(BJ.ph!=='play'||BJ.busy)return;const x=BJ.H[BJ.i];x.done=1;x.sur=1;x.tag='投降';coins+=Math.floor(x.bet/2);bjNext()}
+async function bjDealer(){BJ.ph='dealer';BJ.busy=1;const live=BJ.H.some(x=>!x.sur&&bjVal(x.c).t<=21);
+ BJ.msg='庄家翻牌';BJ.hide=0;bjR();await bjSleep(800);
+ if(live)while(bjVal(BJ.D).t<17){BJ.D.push(bjDraw());bjR();await bjSleep(750)}
+ BJ.busy=0;bjSettle('')}
+function bjSettle(pre){const d=bjVal(BJ.D).t,dbj=BJ.D.length===2&&d===21;let net=-BJ.ins,w=0,l=0,p=0,out=[];
+ for(const x of BJ.H){const v=bjVal(x.c).t;let pay=0;
+  if(x.sur){pay=Math.floor(x.bet/2);x.tag='投降 −'+(x.bet-pay);l++}
+  else if(v>21){x.tag='爆牌 −'+x.bet;l++}
+  else if(bjIsBJ(x)){if(dbj){pay=x.bet;x.tag='平局';p++}else{pay=Math.floor(x.bet*2.5);x.tag='Blackjack +'+(pay-x.bet);w++}}
+  else if(dbj){x.tag='输 −'+x.bet;l++}
+  else if(d>21||v>d){pay=x.bet*2;x.tag='赢 +'+x.bet;w++}
+  else if(v===d){pay=x.bet;x.tag='平局';p++}
+  else{x.tag='输 −'+x.bet;l++}
+  if(!x.sur)coins+=pay;net+=pay-x.bet}
+ if(dbj&&BJ.ins)net+=BJ.ins*3;
+ BJ.st.n+=BJ.H.length;BJ.st.w+=w;BJ.st.l+=l;BJ.st.p+=p;BJ.st.net+=net;
+ BJ.msg=(pre?pre+'　':'')+(d>21?'庄家爆牌（'+d+'）　':'庄家 '+d+'　')+(net>0?'本局赢 '+net:net<0?'本局输 '+(-net):'本局持平');
+ BJ.ph='over';BJ.hide=0;save();bjR()}
 /* 保镖：和贫民窟帮派同款（k:'thug'），6 个在围墙内的花园里巡逻，被惊动才动手 */
 function vgRoute(i){const cx=VC.x+VC.w/2,b=VC.y+VC.h;
  return[[[cx-65,b-55],[cx-58,b-85]],[[cx+65,b-55],[cx+58,b-85]],[[cx-150,b-80],[cx-60,b-80]],[[cx+60,b-80],[cx+150,b-80]],[[cx-130,b-165],[cx-40,b-165]],[[cx+40,b-165],[cx+130,b-165]]][i]}
@@ -4127,8 +4203,9 @@ function drawBig(){if(inside.name==='酒吧'){drawBar();return}if(inside.name===
   box(20,50,60,130,'#6b4a2f');for(let i=0;i<3;i++)for(let k=0;k<2;k++)dot(38+k*30,75+i*38,11,'#8a6a45');text('酒窖',50,198,12,'#fff');
   box(480,50,60,130,'#d4a017');for(let i=0;i<3;i++)box(486,56+i*40,48,32,['#7e9bb0','#b8433a','#6f9a55'][i]);text('收藏室',510,198,12,'#fff');
   box(200,190,160,56,'#7a5230');box(205,195,150,46,'#f1e8d2');for(let i=0;i<5;i++){dot(222+i*29,208,6,'#fff');dot(222+i*29,228,6,'#fff')}text('宴席',280,266,12,'#fff');
-  const tb=(x,y,w,t2)=>{box(x,y,w,60,'#5a3d2b');box(x+5,y+5,w-10,50,'#1f6b3f');text(t2,x+w/2,y+80,12,'#fff')};tb(60,300,110,'21点');tb(390,300,110,'德州扑克');
-  for(let i=0;i<4;i++)box(75+i*20,320,14,20,'#f6f1e2');for(let i=0;i<5;i++)box(402+i*20,320,14,20,'#f6f1e2');dot(280,348,28,'#5a3d2b');dot(280,348,22,'#1f6b3f');box(272,342,7,7,'#fff');box(284,350,7,7,'#fff');text('骰子',280,392,12,'#fff');
+  const tb=(x,y,w,t2)=>{box(x,y,w,64,'#5a3d2b');box(x+5,y+5,w-10,54,'#1f6b3f');text(t2,x+w/2,y+84,12,'#fff')};tb(190,300,180,'21点');
+  for(let i=0;i<3;i++)box(215+i*22,318,14,20,'#f6f1e2');for(let i=0;i<2;i++)box(305+i*22,318,14,20,'#f6f1e2');
+  for(const [cx,col] of [[230,'#2b6fc0'],[250,'#2f9a4a'],[330,'#222'],[350,'#8e44ad']]){dot(cx,350,7,col);dot(cx,350,4,'#fff')}
   person(215,420,'#1a1a1f','mask');person(345,420,'#1a1a1f','mask');return}
  if(cr){box(0,0,W,H,'#14111a');floorT(W,H,'#26222c','#1e1b25');
   const cf=(x,y)=>{box(x,y,50,100,'#4a443c');box(x+4,y+4,42,92,'#6b655a');box(x+22,y+14,6,50,'#3a352e');box(x+12,y+28,26,6,'#3a352e')};
@@ -4885,7 +4962,7 @@ drawNpcOccluders();if(lp){drawLuna(lp.x,lp.y);occludeEnt(lp.x,lp.y,()=>drawLuna(
  drawSwingFx();
  if(!inside)drawBirds();
  for(const b of bullets)dot(b.x,b.y,b.owner==='witch'?7:3.5,b.col);
- drawCatch();if(fishing&&!inside){const bx=fishing.bx,by=fishing.by;g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(me.x,me.y);g.lineTo(bx,by);g.stroke();g.save();g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;const rp=(t*1.2)%1;g.beginPath();g.arc(bx,by,8+rp*(fishing.bite?22:12),0,7);g.stroke();g.restore();dot(bx,by,5,fishing.bite?'#e33':'#fff');if(fishing.bite)text('!',bx,by-12,20,'#e33')}
+ drawCatch();if(fishing&&!inside)drawFishing();
  g.restore();
  if(joy){g.globalAlpha=.4;dot(joy.sx,joy.sy,45,'#fff');g.globalAlpha=.9;const a=Math.atan2(joy.y-joy.sy,joy.x-joy.sx),r=Math.min(45,Math.hypot(joy.x-joy.sx,joy.y-joy.sy));dot(joy.sx+Math.cos(a)*r,joy.sy+Math.sin(a)*r,20,'#fff');g.globalAlpha=1;
   const sa=me.sta===undefined?1:me.sta;if(joy.sprint||sa<1){g.save();g.lineWidth=6;g.lineCap='round';g.strokeStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(joy.sx,joy.sy,56,0,7);g.stroke();if(sa>.005){g.strokeStyle=sa>.5?'#ffd166':sa>.25?'#ff9f43':'#ff5a4d';g.beginPath();g.arc(joy.sx,joy.sy,56,-Math.PI/2,-Math.PI/2+Math.PI*2*sa);g.stroke()}g.restore()}}}
@@ -4940,7 +5017,7 @@ function placeTrap(id){if(inside){note('屋里不能放');return}const x=me.x+Ma
  save()}
 function boom(x,y,r,nd,md,byMe){booms.push({x,y,l:1.6,deb:Array.from({length:12},()=>({a:Math.random()*6.28,s:90+Math.random()*170,r:2+Math.random()*3}))});shake=Math.max(shake,.5);scorch.push({x,y});if(scorch.length>20)scorch.shift();smoke(x,y);if(dist({x,y},me)<900)sfx('boom');
  for(const n of [...npcs]){if(n.friend)continue;const d=dist(n,{x,y});if(d<r)damage(n,Math.max(1,nd*(1-d/r*.6)),byMe?true:false)}
- for(const c2 of [...cars]){const d=dist(c2,{x,y});if(d<r+20){if(c2.hp===undefined)c2.hp=CARS[c2.type||'sedan'].hp;c2.hp-=nd*10*(1-d/(r+20));puffs.push({x:c2.x,y:c2.y,l:1});if(byMe&&c2.traffic)witnessed(Math.max(1,stars));if(c2.hp<=0)explode(c2)}}
+ for(const c2 of [...cars]){const d=dist(c2,{x,y});if(d<r+20){if(c2.hp===undefined)c2.hp=CARS[c2.type||'sedan'].hp;c2.hp-=nd*5*(1-d/(r+20));puffs.push({x:c2.x,y:c2.y,l:1});if(byMe&&c2.traffic)witnessed(Math.max(1,stars));if(c2.hp<=0)explode(c2)}}
  if(!inside&&!me.riding){const d=dist(me,{x,y});if(d<r+(me.car?14:0)){me.safe=0;const f=Math.max(0,1-d/r*.7);if(me.car)hurtMe(Math.round(md*.5*f),1,Math.round(md*f));else hurtMe(Math.round(md*f))}}
  for(const b of [...bins]){const d=dist(b,{x,y});if(d<r+10){binHurt(b,nd*(1-d/(r+10)*.6)+2);if(bins.includes(b)){const a=Math.atan2(b.y-y,b.x-x);b.vx+=Math.cos(a)*260;b.vy+=Math.sin(a)*260}}}
  for(const o of barrels)if(dist(o,{x,y})<r)o.fuse=Math.min(o.fuse??9,.3);
@@ -4974,17 +5051,89 @@ function drawGadgets(){for(const b of bushes)drawBush(b,1);for(const f of flasks
  for(const o of mines){dot(o.x,o.y,9,'#3b3a35');dot(o.x,o.y,4,o.arm>0?'#777':(Math.floor(t*3)%2?'#e33':'#511'))}
  for(const o of barrels){box(o.x-9,o.y-12,18,24,'#b8433a');box(o.x-9,o.y-6,18,3,'#7a2a22');box(o.x-9,o.y+3,18,3,'#7a2a22');dot(o.x,o.y-12,9,'#d9d4c7');if(o.fuse!==undefined)dot(o.x,o.y-17,5+Math.sin(t*40),'#ffd23f')}
  for(const r of rockets){g.save();g.translate(r.x,r.y);g.rotate(r.a);box(-10,-3,20,6,'#6b7b88');poly('#c0392b',[[10,-3],[16,0],[10,3]]);box(-17,-2,7,4,'#ffb347');g.restore()}}
-function shootCar(c,dm){if(c.hp===undefined)c.hp=CARS[c.type||'sedan'].hp;c.hp-=dm*22;puffs.push({x:c.x,y:c.y,l:1});if(c.traffic)witnessed(Math.max(1,stars));if(c.hp<=0)explode(c)}
+function shootCar(c,dm){if(c.hp===undefined)c.hp=CARS[c.type||'sedan'].hp;c.hp-=dm*11;puffs.push({x:c.x,y:c.y,l:1});if(c.traffic)witnessed(Math.max(1,stars));if(c.hp<=0)explode(c)}
 let fishing=null,bus=null;
+
+/* ===== 搏鱼：按住收线 / 松手放线 / 抓张力临界值 =====
+   张力 T(0~1)：收线上升，松手下降；鱼会周期性「冲刺」（先抖 0.6 秒预警），冲刺时张力自己往上涨、还会把线拉出去。
+   T≥1 断线；T 太低太久鱼吐钩；鱼线 P 被拉光鱼逃走；P≥1 钓上来。T 越靠近红区，收线越快（高风险高回报）。 */
+const FFIGHT={
+ carp:{pw:.20,gap:[4.5,7],dur:.8,drag:.03,rs:.26,dl:.10,s:9},
+ bass:{pw:.30,gap:[3.5,5.5],dur:1.0,drag:.04,rs:.24,dl:.12,s:11},
+ trout:{pw:.38,gap:[3,4.5],dur:1.0,drag:.05,rs:.22,dl:.14,s:12},
+ gold:{pw:.45,gap:[2.6,4],dur:1.1,drag:.06,rs:.20,dl:.16,s:14}};
+const FT={reel:.5,rel:.7,base:.26,safe:.75,red:.88,slackT:.08,slackMax:2.4};
+let reelPtr=null;
+const reeling=()=>reelPtr!==null||!!(keys.j||keys[' ']);
+function fishHold(e){const f=fishing;if(!f||paused||!(f.fight||f.bite))return false;
+ if(!f.fight&&toolId()!=='rod')return false;
+ if(!f.fight)hookSet();reelPtr=e.pointerId;try{tool.setPointerCapture(e.pointerId)}catch(x){}return true}
+for(const n of ['pointerup','pointercancel','lostpointercapture'])tool.addEventListener(n,e=>{if(reelPtr===e.pointerId)reelPtr=null});
+addEventListener('blur',()=>{reelPtr=null});
+function hookSet(){const f=fishing,r=Math.random(),id=f.wk===2?(r<.04?'gold':r<.3?'trout':r<.65?'bass':'carp'):(r<.4?'bass':'carp');
+ Object.assign(f,{fight:1,id,F:FFIGHT[id],T:.3,P:.35,dash:0,warn:0,dT:1.8+Math.random()*1.2,slack:0,seed:Math.random()*9,t0:0,vb:0});
+ note('上钩了！按住收线、松手放线，别让张力冲进红区',3)}
+function fishPos(f){if(!f.fight)return[f.bx,f.by];const k=1-.6*f.P;return[me.x+(f.bx-me.x)*k,me.y+(f.by-me.y)*k]}
+function fightEnd(win,msg){const f=fishing,id=f.id,[x,y]=fishPos(f);fishing=null;
+ if(!win){try{sfx('hit')}catch(e){}note(msg,4);return}
+ const got=add(bag,id);if(got)catchA={id,x,y,t0:t};
+ note(got?'钓到了'+FISH[id][0]+'！去杂货店卖掉':'背包满了，鱼放生了',4)}
+function fightTick(dt){const f=fishing,F=f.F,rl=reeling();f.t0+=dt;
+ // 鱼的节奏：平静 → 预警(0.6s) → 冲刺 → 平静
+ if(f.dash>0){f.dash-=dt;if(f.dash<=0)f.dT=F.gap[0]+Math.random()*(F.gap[1]-F.gap[0])}
+ else if(f.warn>0){f.warn-=dt;if(f.warn<=0)f.dash=F.dur*(.85+Math.random()*.4)}
+ else if((f.dT-=dt)<=0){f.warn=.6;note('鱼要猛冲了！准备松手放线！',2)}
+ // 张力
+ let d=(rl?FT.reel:-FT.rel)+Math.sin(f.t0*6+f.seed)*.05;
+ if(f.dash>0)d+=FT.base+F.pw*.7;
+ f.T=Math.min(1,Math.max(0,f.T+d*dt));
+ // 鱼线（距离）：冲刺时被拉走，收不动；平静时收线越紧越快
+ if(f.dash>0)f.P-=F.dl*dt;
+ else if(rl)f.P+=F.rs*(.35+f.T)*dt;
+ else f.P-=F.drag*dt;
+ // 线太松
+ if(f.T<FT.slackT&&!rl)f.slack+=dt;else f.slack=Math.max(0,f.slack-dt*2);
+ if(f.T>FT.red&&(f.vb-=dt)<=0){f.vb=.2;try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
+ if(f.T>=1)return fightEnd(0,'啪！线绷断了，鱼带着钩跑了。张力别拉满');
+ if(f.P<=0)return fightEnd(0,'鱼线被拉光了，鱼游走了。鱼冲刺时要松手，平静时再收');
+ if(f.slack>FT.slackMax)return fightEnd(0,'线放得太松，鱼把钩甩掉了。松手别太久');
+ if(f.P>=1)return fightEnd(1)}
+// HUD
+const fhEl=$('fightHud'),fhT=$('fhT'),fhP=$('fhP'),fhS=$('fhS'),fhN=$('fhName');let fhOn=0,fhTxt='';
+function fhUpdate(){const f=fishing,on=!!(f&&f.fight);if(on!==fhOn){fhOn=on;fhEl.hidden=!on;fhTxt=''}if(!on)return;
+ fhT.style.left=(f.T*100).toFixed(1)+'%';fhP.style.width=(Math.max(0,Math.min(1,f.P))*100).toFixed(1)+'%';
+ const rl=reeling();let st='ok',tx=rl?'收线中…':'放线中…';
+ if(f.dash>0){st='dash';tx='冲刺！松手放线！'}
+ else if(f.warn>0){st='dash';tx='鱼要冲了！松手！'}
+ else if(f.T>FT.red){st='danger';tx='快松手！要断了！'}
+ else if(f.T>FT.safe){st='hot';tx=rl?'再拉就危险了':'放线中…'}
+ else if(f.slack>1){st='hot';tx='线太松了，快收！'}
+ if(fhEl.dataset.s!==st)fhEl.dataset.s=st;
+ if(tx!==fhTxt){fhTxt=tx;fhS.textContent=tx}
+ const nm=f.P>.8?FISH[f.id][0]:'水里的家伙';if(fhN.textContent!==nm)fhN.textContent=nm}
+// 世界里的线、浮标、水下鱼影
+function drawFishing(){const f=fishing,fl=!!f.fight,T=fl?f.T:.4,dash=fl&&f.dash>0,warn=fl&&f.warn>0;
+ let[bx,by]=fishPos(f),ox=0,oy=0;
+ if(dash){ox=Math.sin(t*38)*6;oy=Math.cos(t*31)*5}else if(warn)ox=Math.sin(t*50)*2;else if(fl){ox=Math.sin(t*4+f.seed)*3;oy=Math.cos(t*3+f.seed)*2}
+ bx+=ox;by+=oy;
+ if(fl){const a=Math.atan2(by-me.y,bx-me.x);fishSil(bx+Math.cos(a)*14,by+Math.sin(a)*14,a,f.F.s,f.id==='gold'?'rgba(255,205,70,.8)':'rgba(20,45,75,.45)')}
+ g.save();g.strokeStyle=!fl?'#fff':T>FT.red?'#ff4b3a':T>FT.safe?'#ffd23f':'#fff';g.lineWidth=fl?1+T*1.6:1;
+ g.beginPath();g.moveTo(me.x,me.y);g.quadraticCurveTo((me.x+bx)/2,(me.y+by)/2+(fl?(1-T)*22:0),bx,by);g.stroke();
+ g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=1.5;const rp=(t*(dash?3:1.2))%1;
+ g.beginPath();g.arc(bx,by,8+rp*(f.bite||dash?22:12),0,7);g.stroke();
+ if(dash){const r2=(rp+.5)%1;g.beginPath();g.arc(bx,by,6+r2*34,0,7);g.stroke()}
+ g.restore();
+ dot(bx,by,5,dash?'#e33':warn?'#f80':fl?'#fff':f.bite?'#e33':'#fff');
+ if(dash)text('!!',bx,by-12,22,'#e33');else if(warn)text('!',bx,by-12,20,'#f80');else if(f.bite&&!fl)text('!',bx,by-12,20,'#e33')}
 const CAST=120;
 const onBridgeDeck=(x,y)=>x<RIVER_END&&EDGES.some(([i,j])=>segDist(x,y,NODES[i],NODES[j])<110);
 const overRiver=(x,y)=>((x>-60&&x<RIVER_END&&Math.abs(y-riverY(x))<72)||inEll(x,y,WIDEW,-8))&&!inEll(x,y,ISL,4);
 function waterAt(x,y){if(Math.hypot(x-LKX,y-LKY)<290)return 2;if(overRiver(x,y)&&!onBridgeDeck(x,y))return 1;return 0}
 function castPoint(){return[me.x+Math.cos(me.dir)*CAST,me.y+Math.sin(me.dir)*CAST]}
 function waterKind(){if(inside||me.car||me.riding)return 0;const[x,y]=castPoint();return waterAt(x,y)}
-function fishUse(){const wk=waterKind();if(fishing&&fishing.bite){}else if(!fishing&&!wk){{const[cx,cy]=castPoint();if(!inside&&!me.car&&!me.riding&&overRiver(cx,cy)){note('鱼线落在桥面的马路上了，要重新甩杆，甩进河里才算',4);return}}note('线要甩进水里才有鱼：站到塞纳河或文森公园的湖边，朝水面的方向甩竿。鱼竿在杂货店买',4);return}
+function fishUse(){if(fishing&&fishing.fight)return;const wk=waterKind();if(fishing&&fishing.bite){}else if(!fishing&&!wk){{const[cx,cy]=castPoint();if(!inside&&!me.car&&!me.riding&&overRiver(cx,cy)){note('鱼线落在桥面的马路上了，要重新甩杆，甩进河里才算',4);return}}note('线要甩进水里才有鱼：站到塞纳河或文森公园的湖边，朝水面的方向甩竿。鱼竿在杂货店买',4);return}
  if(!fishing){const[bx,by]=castPoint();fishing={t:2+Math.random()*4,bite:0,bx,by,wk};note('鱼线甩进水里了，等鱼上钩…');return}
- if(fishing.bite){const r=Math.random(),id=fishing.wk===2?(r<.04?'gold':r<.3?'trout':r<.65?'bass':'carp'):(r<.4?'bass':'carp'),got=add(bag,id);if(got)catchA={id,x:fishing.bx,y:fishing.by,t0:t};fishing=null;note(got?'钓到了'+FISH[id][0]+'！去杂货店卖掉':'背包满了，鱼放生了',4)}
+ if(fishing.bite)hookSet();
  else{fishing=null;note('太早收竿，鱼吓跑了')}}
 function busAhead(b){for(let i=b.k+b.d;i>=0&&i<b.W.length;i+=b.d)if(b.W[i].s>=0)return BUSN[b.W[i].s];return BUSN[b.d>0?BUSS.length-1:0]}
 function initBus(){const W=[];for(let i=0;i<BUSS.length-1;i++){const r=route(BUSS[i],BUSS[i+1]);r.forEach((n,j)=>{if(i&&!j)return;W.push({x:NODES[n][0],y:NODES[n][1],s:BUSS.indexOf(n),n})})}
@@ -5072,10 +5221,10 @@ function bgmHop(B){const sp=60/(stars>=4?150:138)/4,bar=bgmStep%4,R=[33,29,31,28
  bgmT+=sp*16;bgmStep++}
 function bgmMine(B){if(!MA){MA=AC.createGain();MA.gain.value=.5;MA.connect(B)}const sd=30/BGMX.bpm,n=8*BGMX.bars;BGMX.notes.forEach(o=>{const at=Math.max(0,bgmT+o.s*sd-AC.currentTime),f1=OPF[o.i]*Math.pow(2,o.k/12),v=pluck(f1,at,MA,o.t||0);if(v&&o.to!==undefined&&o.to!==o.k)glide(v,o.t||0,f1,OPF[o.i]*Math.pow(2,o.to/12),at)});bgmT+=n*sd;bgmStep++}
 const OPF=[82.41,110,146.83,196,246.94,329.63];
-function bgmPick(){if(stars>0)return'hop';if(BGMX&&BGMX.notes&&BGMX.notes.length)return'mine';if(inside){if(inside.name==='咖啡馆')return'cafe';if(inside.name==='酒吧')return'bar'}return'street'}
+function bgmPick(){if(stars>0)return'hop';if(window.bgmExtra){const x=window.bgmExtra();if(x)return x}if(BGMX&&BGMX.notes&&BGMX.notes.length)return'mine';if(inside){if(inside.name==='咖啡馆')return'cafe';if(inside.name==='酒吧')return'bar'}return'street'}
 function bgmSched(){if(!AC||!SND_ON)return;const sc=bgmPick();
  if(sc!==bgmScn){bgmScn=sc;bgmStep=0;bgmT=AC.currentTime+.08;bgBus(sc);for(const k in BUS)BUS[k].gain.setTargetAtTime(k===sc?1:0,AC.currentTime,sc==='hop'?.08:.3)}
- const B=bgBus(sc),F={street:bgmStreet,cafe:bgmCafe,bar:bgmBar,hop:bgmHop,mine:bgmMine}[sc];while(bgmT<AC.currentTime+1)F(B)}
+ const B=bgBus(sc),F={street:bgmStreet,cafe:bgmCafe,bar:bgmBar,hop:bgmHop,mine:bgmMine,party:window.bgmParty,race:window.bgmRace}[sc];while(bgmT<AC.currentTime+1)F(B)}
 function noise(t0,dur,vol,f0,f1){const n=AC.sampleRate*dur|0,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  const s2=AC.createBufferSource(),f=AC.createBiquadFilter(),gn=AC.createGain();s2.buffer=buf;f.type='lowpass';f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);gn.gain.value=vol;s2.connect(f).connect(gn).connect(SFXG);s2.start(t0)}
 function sfx(k){if(!AC||!SND_ON)return;const t0=AC.currentTime;
@@ -5327,6 +5476,150 @@ function convertExtras(){
   for(const h of cl.slice(1)){if(owned.includes(h.name))continue;
    const c=CONV[h.name]||{name:h.name+'旁民宅',pi:[1,3,4,0,2][fi%5],res:[FAM[fi%FAM.length]+'一家']};fi++;
    h.name=c.name;h.home=1;h.pi=c.pi;h.floors=HPLANS[c.pi].fl.length;h.res=c.res.map(n=>({k:'civ',n}));h.loot={}}}}
+/* ===== 月影草经营线 · 第一阶段：进货 → 种 → 卖 ===== */
+PLT.moon={n:'月影草',e:'🌙',t:[6,18,40,56,90,110],h:40,k:'lav',pc:'#cfe3ff',sell:0,sp:0,sc:'#2a3a2a'};
+ITEMS.seed_moon={n:'🌙月影草种子',type:'seed',crop:'moon',max:20,price:0,pack:1};
+CROPS.moon={n:'月影草',days:56/PTS,sell:0,col:'#cfe3ff'};
+const MOONG=['','普通','上等','极品'],MBASE=[0,40,65,100],MBOSS=[0,30,48,75];
+for(let q=1;q<=3;q++)ITEMS['moon'+q]={n:'🌙月影草（'+MOONG[q]+'）',type:'goods',max:30};
+Object.assign(ITEMS,{growlamp:{n:'💡植物灯',type:'furn',max:6,price:120,pack:1},fan:{n:'🌀排风扇',type:'furn',max:4,price:90,pack:1},planter:{n:'🪴大花盆',type:'furn',max:9,price:35,pack:1}});
+Object.assign(FS,{growlamp:[-8,-24,16,30],fan:[-14,-14,28,28]});
+SHOPS['杂货店'].push('growlamp','fan','planter');
+function moonM(){return gang.m||(gang.m={d:-1,n:0,sold:0,trial:0})}
+function moonCnt(){let n=0;for(let q=1;q<=3;q++)n+=count('moon'+q);return n}
+function moonEq(p){const f=furn[key()]||[];return{lamp:f.some(o=>o.id==='growlamp'&&dist(o,p)<140),fan:f.some(o=>o.id==='fan'),pot:f.some(o=>o.id==='planter'&&dist(o,p)<30)}}
+function moonPlanted(p){const e=moonEq(p);if(e.lamp)p.born-=CROPS.moon.days*.3;note(e.lamp?'植物灯照着，会长得快一些':'旁边没有植物灯：长得慢，品质也一般',3)}
+function moonHarvest(pl,i){const p=pl[i],e=moonEq(p),late=plantAge(p)>=PLT.moon.t[4],q=Math.max(1,Math.min(3,1+e.lamp+e.fan-late)),n=2+e.pot,got=add(bag,'moon'+q,n);
+ if(!got){note('背包满了');return}pl.splice(i,1);lunaSaw('moon');moonHeat(6);moonM().hv=day;
+ note('收了 '+got+' 份'+ITEMS['moon'+q].n+(late?'（放太久，品质掉了）':'')+(q<3?'。'+(!e.lamp?'旁边放盏植物灯、':'')+(!e.fan?'屋里装个排风扇、':'')+'能种出更好的':''),5);save()}
+function moonBossRows(msg){const P=$('panel'),f=gang.fav,m=moonM(),d=document.createElement('div');if(m.d!==day){m.d=day;m.n=0}
+ if(f<4){d.innerHTML='<p>🔒 大佬好感到 4，他才会跟你谈“别的生意”。</p>';P.append(d);return}
+ const cap=Math.min(8,2+(f-4)),pr=Math.max(15,50-(f-4)*5),left=cap-m.n,have=moonCnt(),re=t=>{_openBoss();moonBossRows(t)};
+ d.innerHTML='<p><b>🌙 月影草生意</b>'+(msg?'<br><b>'+msg+'</b>':'')+'</p>'+
+  (!m.trial?'<div class="row"><span>“先试试手。”（试种：月影草种子 ×2，免费）<br>种在自己屋里，旁边放植物灯更好</span><button data-mt>收下</button></div>':'')+
+  '<div class="row"><span><b>买种子</b>（每粒 '+pr+'）<br>今天还能拿 '+left+' 粒 · 好感越高，给得越多越便宜</span><button data-ms'+(left>0?'':' disabled')+'>买1粒</button></div>'+
+  '<div class="row"><span><b>交给大佬</b>（价低但稳，每交 4 份好感 +1）<br>收价 '+MBOSS.slice(1).join(' / ')+'（普通/上等/极品）· 手上 '+have+' 份</span><button data-mg'+(have?'':' disabled')+'>全交</button></div>';
+ P.append(d);
+ const bt=d.querySelector('[data-mt]');if(bt)bt.onclick=()=>{const g2=add(bag,'seed_moon',2);if(!g2){re('背包满了');return}m.trial=1;save();re('维托：“种在屋里，别让人闻到。收成拿来给我看看。”')};
+ d.querySelector('[data-ms]').onclick=()=>{let t;if(left<=0)t='今天没有了';else if(coins<pr)t='金币不够';else if(!add(bag,'seed_moon'))t='背包满了';else{coins-=pr;m.n++;t='买了 1 粒种子'}save();re(t)};
+ d.querySelector('[data-mg]').onclick=()=>{let c=0,k=0;for(let q=1;q<=3;q++){const x=count('moon'+q);for(let j=0;j<x;j++)take('moon'+q);c+=x*MBOSS[q];k+=x}
+  const before=Math.floor(m.sold/4);m.sold+=k;const up=Math.floor(m.sold/4)-before;coins+=c;gang.fav+=up;save();re(k?'交了 '+k+' 份，金币 +'+c+(up?'，大佬好感 +'+up:''):'手上没货')}}
+const _openBoss=openBoss;openBoss=function(){_openBoss();moonBossRows()};
+function moonMkt(){const r=rnd(day*571+9);r();return .65+r()*.9}
+const _openUnder=openUnder;openUnder=function(msg=''){_openUnder(msg);const m=gang.m;if(!m||(!m.trial&&!moonCnt()))return;
+ const k=moonMkt(),bon=rep.street>=60?1.15:rep.street>=30?1.08:1,pr=[0,1,2,3].map(q=>Math.round(MBASE[q]*k*bon)),have=moonCnt(),d=document.createElement('div');
+ d.innerHTML='<div class="row"><span><b>🌙 月影草</b>（汤姆只收不问）<br>今日收价 '+pr.slice(1).join(' / ')+'（普通/上等/极品）· '+(k>1.15?'行情好':k<.85?'行情差，可以等等':'行情一般')+' · 手上 '+have+'</span><button data-mm'+(have?'':' disabled')+'>全出</button></div>';
+ $('panel').append(d);d.querySelector('[data-mm]').onclick=()=>{let t;if(stars)t='外面风声太紧，没人敢收货';else{let c=0;for(let q=1;q<=3;q++){const x=count('moon'+q);for(let j=0;j<x;j++)take('moon'+q);c+=x*pr[q]}coins+=c;t='月影草出手，金币 +'+c}save();openUnder(t)}};
+const _dF2=drawFurn2;drawFurn2=function(id,x,y){
+ if(id==='growlamp'){g.fillStyle='rgba(200,150,255,.16)';g.beginPath();g.ellipse(x,y+10,60,30,0,0,7);g.fill();box(x-2,y-22,4,28,'#4a4a4a');box(x-13,y-28,26,7,'#2e2e33');box(x-11,y-22,22,2,'#e2b8ff');box(x-7,y+4,14,4,'#333');return 1}
+ if(id==='fan'){box(x-14,y-14,28,28,'#8a9098');dot(x,y,11,'#30353c');const a=(typeof t==='number'?t:0)*10;for(let k=0;k<3;k++){const b=a+k*2.094;poly('#c8ccd2',[[x,y],[x+Math.cos(b)*10,y+Math.sin(b)*10],[x+Math.cos(b+.7)*10,y+Math.sin(b+.7)*10]])}dot(x,y,2,'#222');return 1}
+ if(id==='planter'){box(x-18,y-4,36,5,'#9a5f36');box(x-16,y+1,32,11,'#7a4a2a');box(x-14,y-3,28,3,'#3e2a1a');return 1}
+ return _dF2(id,x,y)};
+/* ===== 月影草经营线 · 第二阶段：热度、报警搜查、街头熟客 ===== */
+const nowD=()=>day+mins/1440;
+function moonHeat(v){const m=moonM();m.heat=Math.max(0,Math.min(100,(m.heat||0)+v))}
+function moonHomes(){const r={};for(const k in plants){const h=k.split(':')[0];if(!owned.includes(h))continue;const n=(plants[k]||[]).filter(p=>p.c==='moon').length;if(n)r[h]=(r[h]||0)+n}return r}
+const hasFan=h=>Object.keys(furn).some(k=>k.split(':')[0]===h&&(furn[k]||[]).some(o=>o.id==='fan'));
+function moonTick(){if(paused||!gang)return;const m=moonM(),now=nowD();if(m.lt===undefined||now<m.lt){m.lt=now;return}const dd=now-m.lt;if(dd<.002)return;m.lt=now;
+ const hs=moonHomes();let up=0;for(const h in hs)up+=hs[h]*(hasFan(h)?3.5:7);moonHeat(dd*(up-10));
+ if(!m.raid&&(m.heat||0)>=60&&Math.random()<dd*(m.heat-50)/60){m.raid=now+.125;m.warned=0;note('🚨 有邻居报警说闻到怪味！警察大约 3 小时后上门搜查。拔苗、把货带出门，或者赌一把',9);save()}
+ if(m.raid&&!m.warned&&m.raid-now<1/24){m.warned=1;note('⏰ 警察一小时内就到，屋里的东西处理好了吗？',6)}
+ if(m.raid&&now>=m.raid)moonRaid()}
+function moonRaid(){const m=moonM();m.raid=0;m.raids=(m.raids||0)+1;let n=0;
+ for(const k in plants){if(!owned.includes(k.split(':')[0]))continue;const l=plants[k]||[];for(let i=l.length-1;i>=0;i--)if(l[i].c==='moon'){l.splice(i,1);n++}}
+ const strip=list=>{for(let i=0;i<list.length;i++){const s2=list[i];if(s2&&/^moon\d$|^seed_moon$/.test(s2.id)){n+=s2.q;list[i]=null}}};
+ strip(store);const home=inside&&owned.includes(inside.name);if(home)strip(bag);pruneQuick();
+ let t2;if(n){const fine=Math.min(coins,100+n*60);coins-=fine;repAdd(-10,0,1);m.heat=10;stars=Math.min(MAXS,Math.max(stars,3));calm=0;starUpT=t;t2='警察翻遍了屋子'+(home?'，连你身上也搜了':'')+'。没收月影草和种子共 '+n+' 份，罚款 '+fine+' 金币，信誉 -10。你被通缉了 ★★★，快跑！'}
+ else{moonHeat(-30);t2='警察里里外外搜了一遍，什么也没找到，骂骂咧咧地走了。热度 -30。'}
+ save();if(paused)note(t2,8);else openPanel('🚨 警察上门搜查','<p>'+t2+'</p>')}
+setInterval(()=>{try{moonTick()}catch(e){}},1000);
+function moonActs(o){const m=gang&&gang.m;if(!m)return;
+ if(inside&&owned.includes(inside.name)&&!yard){const h=Math.round(m.heat||0);
+  if(m.vday!==day&&(h>0||m.raid))o.push(['开窗通风（热度 '+h+'）',()=>{m.vday=day;moonHeat(-15);note('窗户开了一会儿，味道淡了些。热度 '+Math.round(m.heat)+(hasFan(inside.name)?'':'。装个排风扇会好很多'),4);save()}]);
+  if(m.raid){const l=plants[key()]||[],i=l.findIndex(p=>p.c==='moon'&&dist(p,me)<30);if(i>=0)o.unshift(['紧急拔掉月影草',()=>{l.splice(i,1);note('连根拔掉，冲进了马桶。至少不会被搜到',4);save()}])}}
+ if(inside||me.car||!moonCnt())return;const hr=hour();if(!(hr>=17||hr<2))return;
+ const c=npcs.find(n=>n.k==='civ'&&n.hp>0&&!n.angry&&!n.fight&&dist(n,me)<45&&(n.mreg??=Math.random()<.3)&&n.mday!==day);if(!c)return;
+ o.push(['🌙 熟客想买月影草',()=>{let q=3;while(q>0&&!count('moon'+q))q--;const k=Math.min(2,count('moon'+q));for(let j=0;j<k;j++)take('moon'+q);const g2=Math.round(MBASE[q]*1.4)*k;coins+=g2;c.mday=day;pruneQuick();lunaSaw('moon');if(!c.pr&&Math.random()<.35)makeAddict(c,1);
+  let t2='卖了 '+k+' 份'+ITEMS['moon'+q].n+'，金币 +'+g2;if(copSees(300)){wanted(1);t2+='。糟了，被巡逻的警察看见了！'}else if(Math.random()<.2){moonHeat(15);t2+='。对方嘴不严，热度 +15'}note(t2,5);save()}])}
+const _allActs=allActs;allActs=function(){const o=_allActs();try{moonActs(o)}catch(e){}return o};
+/* ===== 月影草经营线 · 第三阶段：大佬订单、对头抢货、送货埋伏 ===== */
+const MR={def:null,amb:null,carry:null,cx:0,cy:0};
+function rival(x,y,ang=true){const n=spawn('thug',x,y);Object.assign(n,{rival:1,col:'#7a1f2a',angry:ang,hp:6,max:6});return n}
+function rivalsAround(cx,cy,k,r=240){const a=[];for(let i=0;i<k;i++){const an=Math.random()*7;let x=cx+Math.cos(an)*r,y=cy+Math.sin(an)*r;if(blocked(x,y,12)){x=cx+(Math.random()-.5)*80;y=cy+(Math.random()-.5)*80}a.push(rival(x,y))}return a}
+const allDown=l=>l.every(n=>!npcs.includes(n)||n.hp<=0);
+const moonQ=q0=>{let n=0;for(let q=q0;q<=3;q++)n+=count('moon'+q);return n};
+function moonTakeQ(q0,k){for(let q=q0;q<=3&&k>0;q++)while(k>0&&count('moon'+q)){take('moon'+q);k--}pruneQuick()}
+function newOrder(){const f=gang.fav,r=rnd(day*733+41);r();const ship=r()<.45,n=Math.min(8,2+(r()*3|0)+Math.floor((f-4)/2)),q=f>=8&&r()<.5?3:r()<.5?2:1;
+ if(ship){const ds=['杂货店','旅馆','钟表店','咖啡馆','书店','裁缝铺','乐器行','花店'],to=ds[r()*ds.length|0];return{type:'ship',n,q:1,to,due:day+1,reward:n*55+60,text:'明天结束前，把 '+n+' 份月影草送到'+to+'门口'}}
+ return{type:'give',n,q,due:day+2,reward:Math.round(n*MBASE[q]*1.25),text:'三天内交 '+n+' 份'+MOONG[q]+'以上的月影草给我'}}
+function moonOrderRows(d,re){const m=moonM(),o=m.ord;let h='';
+ if(o){const ok=o.type==='give'&&moonQ(o.q)>=o.n;h='<div class="row"><span><b>📜 订单</b>：'+o.text+'<br>报酬 '+o.reward+' · 期限 第 '+(o.due+1)+' 天 · '+(o.type==='give'?'手上合格的 '+moonQ(o.q)+' 份':'到门口就能交货')+'</span>'+(o.type==='give'?'<button data-oc'+(ok?'':' disabled')+'>交订单</button>':'')+'</div>'}
+ else if(m.oday!==day){m.offer=m.offer&&m.offer.d===day?m.offer:{...newOrder(),d:day};h='<div class="row"><span><b>📜 维托的订单</b>：“'+m.offer.text+'。”<br>报酬 '+m.offer.reward+'，办好好感 +1，误期好感 -1</span><button data-oa>接下</button></div>'}
+ else h='<p>今天的订单接过了，明天再来。</p>';
+ d.insertAdjacentHTML('beforeend',h);
+ const a=d.querySelector('[data-oa]');if(a)a.onclick=()=>{m.ord=m.offer;m.offer=null;m.oday=day;lunaSaw('gang');save();re('订单接下了'+(m.ord.type==='ship'?'。路上小心，对头的人最近在街上转':''))};
+ const c=d.querySelector('[data-oc]');if(c)c.onclick=()=>{moonTakeQ(o.q,o.n);coins+=o.reward;gang.fav++;m.ord=null;m.ordDone=(m.ordDone||0)+1;save();re('维托点点头：“说到做到，好。”金币 +'+o.reward+'，大佬好感 +1')}}
+const _mbr=moonBossRows;moonBossRows=function(msg){_mbr(msg);if(gang.fav<4)return;const P=$('panel'),d=document.createElement('div');P.append(d);moonOrderRows(d,t2=>{_openBoss();moonBossRows(t2)})};
+const _gd=gangDoor;gangDoor=function(h,out){_gd(h,out);const m=gang.m,o=m&&m.ord;if(!o||o.type!=='ship'||o.to!==h.name)return;
+ out.push(['送月影草（订单 '+o.n+' 份）',()=>{if(moonQ(1)<o.n){note('货不够，还差 '+(o.n-moonQ(1))+' 份',4);return}moonTakeQ(1,o.n);coins+=o.reward;gang.fav++;m.ord=null;m.ordDone=(m.ordDone||0)+1;lunaSaw('gang');let t2='货交出去了。金币 +'+o.reward+'，大佬好感 +1';if(copSees(240)){wanted(1);t2+='。交货时被巡逻的警察看见了！'}note(t2,5);save()}])};
+function moonTick3(){if(paused||!gang||!gang.m)return;const m=gang.m,o=m.ord;
+ if(o&&day>o.due){m.ord=null;gang.fav=Math.max(0,gang.fav-1);note('📜 订单误期了。维托的人捎话：“下次别让他等。”大佬好感 -1',6);save()}
+ if(o&&o.type==='ship'&&!o.amb&&!inside){const h=houses.find(x=>x.name===o.to);if(h&&Math.hypot(me.x-h.x-82,me.y-h.y-h.h)<700){o.amb=1;if(Math.random()<.5){MR.amb=rivalsAround(me.x,me.y,3,260);note('⚠️ 对头帮派截货！三个红衣人围上来了',5)}save()}}
+ if(MR.amb&&allDown(MR.amb)){MR.amb=null;repAdd(0,3);note('截货的人都倒下了。街头声望 +3，货还在你身上',4)}
+ if(MR.def&&allDown(MR.def)){MR.def=null;m.rwin=1;repAdd(0,5);gang.fav++;note('守住了！消息传到维托耳朵里。街头声望 +5，大佬好感 +1',6);save()}
+ if(MR.carry){const c=MR.carry;if(npcs.includes(c)&&c.hp>0){MR.cx=c.x;MR.cy=c.y}else{MR.carry=null;m.drop={x:MR.cx,y:MR.cy};note('抢货的家伙倒下了，去他身边把货拿回来',5)}}
+ const hr=hour();if(hr===23&&m.rday!==day){m.rday=day;const hs=moonHomes(),sg=store.reduce((a,x)=>a+(x&&/^moon\d$/.test(x.id)?x.q:0),0);if(!sg&&!Object.keys(hs).length)return;
+  if(Math.random()>(m.hv===day?.4:.18))return;const name=Object.keys(hs)[0]||owned[0],h=houses.find(x=>x.name===name);if(!h)return;const dx=h.x+82,dy=h.y+h.h+40,near=inside?inside.name===name:Math.hypot(me.x-dx,me.y-dy)<700;
+  if(near){MR.def=rivalsAround(dx,dy,3,60);note('🔥 对头帮派摸到你家门口了！出去守住'+name,7)}
+  else if(sg){const items=[];for(let i=0;i<store.length;i++){const x=store[i];if(x&&/^moon\d$/.test(x.id)){const k=Math.ceil(x.q/2);items.push([x.id,k]);x.q-=k;if(x.q<=0)store[i]=null}}
+   m.loot=items;MR.carry=rival(2330+(Math.random()-.5)*160,2760+(Math.random()-.5)*120,false);note('🔥 你不在家，对头帮派撬了'+name+'，储物箱里的月影草被抢走一半！听说抢货的红衣人躲在贫民窟的歪木牌附近',9)}
+  save()}}
+setInterval(()=>{try{moonTick3()}catch(e){}},1000);
+const _ma=moonActs;moonActs=function(o){_ma(o);const m=gang&&gang.m;if(!m||!m.drop||inside||!m.loot)return;if(Math.hypot(me.x-m.drop.x,me.y-m.drop.y)>60)return;
+ o.unshift(['拿回被抢的月影草',()=>{let n=0;for(const[id,k]of m.loot)n+=add(bag,id,k);m.loot=null;m.drop=null;m.rwin=1;repAdd(0,3);note('货追回来了（'+n+' 份）。街头声望 +3',5);save()}])};
+/* ===== 月影草经营线 · 第四阶段：任务线「月影草之路」+ 黑市地下种植室 ===== */
+const MSTEP=[['试种','收下维托给的试种种子，种出来，把收成交给他',m=>(m.sold||0)>0,100,1],
+ ['买设备','在自己家里摆好植物灯和排风扇（杂货店有卖）',()=>['growlamp','fan'].every(id=>Object.values(furn).some(l=>(l||[]).some(o=>o.id===id))),150,0],
+ ['第一批订单','接下维托的一张订单，并按时办好',m=>(m.ordDone||0)>0,250,1],
+ ['风声','熬过一次警察上门搜查',m=>(m.raids||0)>0,200,0],
+ ['对头','守住一次家，或者从贫民窟把被抢的货追回来',m=>!!m.rwin,300,1],
+ ['扩张','向维托租下黑市底下的地下种植室（1500）',m=>!!m.wh,500,1]];
+function moonStepText(m){const i=m.qs||0;return i>=MSTEP.length?'📖 月影草之路：全部完成'+(m.king?' · 👑 你接下了维托的生意':''):'📖 月影草之路 '+(i+1)+'/'+MSTEP.length+'「'+MSTEP[i][0]+'」：'+MSTEP[i][1]}
+function moonTick4(){if(paused||!gang||!gang.m)return;const m=gang.m;if(!m.trial)return;const i=m.qs||0;if(i>=MSTEP.length)return;const S=MSTEP[i];if(!S[2](m))return;
+ m.qs=i+1;coins+=S[3];gang.fav+=S[4];note('📖 完成「'+S[0]+'」！金币 +'+S[3]+(S[4]?'，大佬好感 +1':'')+(m.qs<MSTEP.length?'。下一步：'+MSTEP[m.qs][1]:'。整条线走完了'),8);save()}
+setInterval(()=>{try{moonTick4()}catch(e){}},1500);
+const _olog=openLog;openLog=function(){_olog();const m=gang&&gang.m;if(!m||!m.trial)return;const P=$('panel'),d=document.createElement('div');d.className='row';d.innerHTML='<span>'+moonStepText(m)+'</span>';const f=P.querySelector('p');f?f.after(d):P.append(d)};
+const _mbr4=moonBossRows;moonBossRows=function(msg){_mbr4(msg);const m=gang.m;if(gang.fav<4||!m)return;const P=$('panel'),d=document.createElement('div');P.append(d);d.innerHTML='<p>'+moonStepText(m)+'</p>';
+ if((m.qs||0)>=5&&!m.wh){d.insertAdjacentHTML('beforeend','<div class="row"><span><b>🏚️ 黑市地下室</b><br>“汤姆那间旧仓库底下有个空地窖，条子不会下去。1500，归你。”</span><button data-wh>租下</button></div>');
+  d.querySelector('[data-wh]').onclick=()=>{let t2;if(coins<1500)t2='金币不够（要 1500）';else{coins-=1500;m.wh={s:Array(12).fill(null),pro:0,tot:0};t2='地下室归你了。从黑市里面就能下去'}save();_openBoss();moonBossRows(t2)}}};
+const WHD=()=>CROPS.moon.days*.7;
+function openWH(msg=''){const m=gang.m,w=m.wh,now=nowD(),q=w.pro?3:2;
+ openPanel('🏚️ 地下种植室','<p>12 个种植位，自带灯和通风。种子 '+count('seed_moon')+' 粒 · 每格收 3 份'+MOONG[q]+' · 累计产出 '+w.tot+(msg?'<br><b>'+msg+'</b>':'')+'</p>'+
+  w.s.map((x,i)=>{if(!x)return'<div class="row"><span>空位 '+(i+1)+'</span><button data-wp="'+i+'">种下</button></div>';const k=Math.min(1,(now-x)/WHD());
+   return'<div class="row"><span>🌙 第 '+(i+1)+' 格 · '+(k>=1?'可以收了':'长到 '+Math.floor(k*100)+'%')+'</span>'+(k>=1?'<button data-wh="'+i+'">收获</button>':'')+'</div>'}).join('')+
+  (w.pro?'':'<div class="row"><span><b>专业灯组</b>（800）<br>之后的收成全是极品</span><button data-wpro>装上</button></div>')+
+  '<div class="row"><span>一键：空位全种下 / 熟的全收</span><span><button data-wall>全种</button> <button data-hall>全收</button></span></div>');
+ const P=$('panel'),plant=i=>{if(w.s[i]||!count('seed_moon'))return 0;take('seed_moon');w.s[i]=now;return 1},harv=i=>{const x=w.s[i];if(x===null||now-x<WHD())return 0;const g2=add(bag,'moon'+q,3);if(!g2)return -1;w.s[i]=null;w.tot+=g2;moonHeat(2);return g2};
+ P.querySelectorAll('[data-wp]').forEach(b=>b.onclick=()=>{save();openWH(plant(+b.dataset.wp)?'种下了':'没有种子了')});
+ P.querySelectorAll('[data-wh]').forEach(b=>b.onclick=()=>{const r=harv(+b.dataset.wh);moonEnd();save();openWH(r<0?'背包满了':'收了 '+r+' 份')});
+ P.querySelector('[data-wall]').onclick=()=>{let n=0;for(let i=0;i<12;i++)n+=plant(i);pruneQuick();save();openWH(n?'种下 '+n+' 格':'没有空位或种子')};
+ P.querySelector('[data-hall]').onclick=()=>{let n=0,full=0;for(let i=0;i<12;i++){const r=harv(i);if(r<0){full=1;break}n+=r}pruneQuick();moonEnd();save();openWH((n?'收了 '+n+' 份':'还没有熟的')+(full?'，背包满了':''))};
+ const pb=P.querySelector('[data-wpro]');if(pb)pb.onclick=()=>{let t2;if(coins<800)t2='金币不够';else{coins-=800;w.pro=1;t2='灯组装好了，地下室亮得像白天'}save();openWH(t2)}}
+function moonEnd(){const m=gang.m;if(m.king||!m.wh||m.wh.tot<100)return;m.king=1;gang.fav+=3;repAdd(0,10);note('👑 维托把你叫到书房，推过来一串钥匙：“我老了。这条线，以后归你。”大佬好感 +3，街头声望 +10',10)}
+const _uaM=underActs;underActs=function(out){_uaM(out);const m=gang.m;if(m&&m.wh&&rep.street>=10)out.push(['下到地下种植室',()=>openWH()])};
+/* ===== 瘾君子：吸了月影草的路人，像僵尸一样在城里游荡 ===== */
+function makeAddict(n,fresh){if(n.addict)return;n.addict=1;n.az=null;n.act=null;if(fresh){const m=moonM();m.addN=(m.addN||0)+1;note('他吸完以后，眼神一下子空了……（城里的瘾君子：'+m.addN+' 人）',5);save()}}
+let addictSayT=-99;
+function addictThink(n,dt){n.act=null;const d=dist(n,me),want=!inside&&!me.car&&moonCnt()>0&&d<180;
+ if(want){if(d>30)steer(n,me.x,me.y,n.spd*.45,dt);if(d<80&&t>addictSayT){addictSayT=t+7;note(['瘾君子：“还有吗……给我一点……”','瘾君子：“就一口……求你了……”','瘾君子盯着你的口袋，喉咙里咕噜作响'][Math.random()*3|0],3)}return true}
+ if(!n.az||(n.azT-=dt)<=0||Math.hypot(n.az.x-n.x,n.az.y-n.y)<12){let x=n.x+(Math.random()-.5)*500,y=n.y+(Math.random()-.5)*500;if(blocked(x,y,12)){x=n.x+(Math.random()-.5)*120;y=n.y+(Math.random()-.5)*120}n.az={x,y};n.azT=6+Math.random()*6}
+ const sp=n.spd*(.28+.12*Math.sin(t*1.3+n.x*.01));steer(n,n.az.x+Math.sin(t*.9+n.y)*30,n.az.y,sp,dt);return true}
+const _dnA=drawNpc;drawNpc=function(n){if(!n.addict)return _dnA(n);dot(n.x,n.y-12,13,'rgba(130,205,110,.20)');g.save();const a=Math.sin(t*1.7+n.x*.013)*.16+.08;g.translate(n.x,n.y);g.rotate(a);g.translate(-n.x,-n.y);try{_dnA(n)}finally{g.restore()}
+ g.fillStyle='rgba(150,220,130,.7)';g.font='10px sans-serif';g.fillText('~',n.x-3+Math.sin(t*2+n.y)*3,n.y-34-((t*8+n.x)%10))};
+function addictKeep(){if(paused||!gang||!gang.m)return;const want=Math.min(gang.m.addN||0,12),have=npcs.filter(n=>n.addict&&n.hp>0).length;if(have>=want)return;const c=npcs.filter(n=>n.k==='civ'&&!n.pr&&!n.addict&&n.hp>0&&!n.fight);if(c.length)makeAddict(c[Math.random()*c.length|0],0)}
+setInterval(()=>{try{addictKeep()}catch(e){}},4000);
+const _maA=moonActs;moonActs=function(o){_maA(o);if(inside||me.car||!moonCnt())return;const now=nowD(),z=npcs.find(n=>n.addict&&n.hp>0&&!n.fight&&dist(n,me)<45&&(n.mcd||0)<now);if(!z)return;
+ o.unshift(['🧟 卖给瘾君子',()=>{let q=1;while(q<3&&!count('moon'+q))q++;if(!count('moon'+q))return;take('moon'+q);pruneQuick();const g2=MBASE[q];coins+=g2;z.mcd=now+1/24;lunaSaw('moon');let t2='瘾君子抖着手把皱巴巴的钱塞给你。金币 +'+g2;if(copSees(300)){wanted(1);t2+='。被巡逻的警察看见了！'}else if(Math.random()<.1){moonHeat(10);t2+='。他到处跟人说是你卖的，热度 +10'}note(t2,4);save()}])};
 size();buildSolids();fixSpots();initBus();load();convertExtras();populate();loadCars();initBins();addBenchDepth();births();setTimeout(()=>{if(!AC)note('点一下屏幕，开启音乐和音效',6)},800);
 if(NEW0){const h0=houses.find(o=>o.name==='公寓小屋');if(h0){enter(h0);me.x=180;me.y=240;note('这是你的小屋。出门就是巴黎，晚上回来睡觉。',6)}}
 ITEMS.ug_seal={n:'蛇钟铜印',type:'goods',max:1};
@@ -5513,8 +5806,8 @@ SOUV.mpouch={n:'玛德莱娜的药囊',v:300};SOUV.lwatch={n:'吕克的怀表',v
 
 function ivelTreasure(){known.ivel_tre=1;coins+=3000;const ok=add(bag,'ivel_lamp');for(const k of ['mpouch','lwatch','cmoon','agold'])add(bag,'s_'+k);note('石匣里压着一袋金币（+3000），上面整整齐齐放着五样东西：玛德莱娜的药囊、吕克的怀表、卡特琳的月牙坠、奥古斯丁的真金路易，'+(ok?'还有老西蒙的守夜灯。（守夜灯：每天一次，在你倒下前把你拉回来）':'还有一盏守夜灯，可你的背包满了，它留在了匣里。')+'匣底压着一页纸，署名艾薇尔：“账记完了。谢谢你替他们还。”',14);if(!ok)known.ivel_tre=0;save()}
 function witchTalk(){const k=known.trial;
- if(k==='wood'){rep.legal=clamp100(rep.legal+20);let s=0;for(let i=0;i<3;i++)if(add(bag,'seed_mercy'))s++;finishTrial(k,'玛德莱娜把一小包种子放进你手心：“这是主宫医院后院的花。种下去，它开的花，谁闻了都会心软。”她摸了摸你的头，城里人看你的眼神好像也温和了。信誉 +20'+(s?'，慈悲花种子 ×'+s:'（背包满了，种子没拿住）')+'。说完，她退回了石里。')}
- else{coins+=600;rep.street=clamp100(rep.street+15);const b=add(bag,'s_jbell');finishTrial(k,'老西蒙把一只小玉铃放进你掌心：“推骨车的时候摇它，死人就不会醒。安静的人，存得住钱，也守得住名声。”金币 +600，街头声望 +15'+(b?'，得到守夜人的玉铃':'')+'。她合上眼，重新变回石头。')}}
+ if(k==='wood'){rep.legal=Math.max(0,rep.legal+20);let s=0;for(let i=0;i<3;i++)if(add(bag,'seed_mercy'))s++;finishTrial(k,'玛德莱娜把一小包种子放进你手心：“这是主宫医院后院的花。种下去，它开的花，谁闻了都会心软。”她摸了摸你的头，城里人看你的眼神好像也温和了。信誉 +20'+(s?'，慈悲花种子 ×'+s:'（背包满了，种子没拿住）')+'。说完，她退回了石里。')}
+ else{coins+=600;rep.street=Math.max(0,rep.street+15);const b=add(bag,'s_jbell');finishTrial(k,'老西蒙把一只小玉铃放进你掌心：“推骨车的时候摇它，死人就不会醒。安静的人，存得住钱，也守得住名声。”金币 +600，街头声望 +15'+(b?'，得到守夜人的玉铃':'')+'。她合上眼，重新变回石头。')}}
 function wTick(){if(UG.on)return;const n=WCH.n;if(!n||WCH.done||n.friend||n.hp>0)return;WCH.done=1;const k=n.wv,d=WANDS[k];coins+=d.rw;finishTrial(k,d.w+'倒下了，化回石像。'+d.n+'留在了石像手里，金币 +'+d.rw+'。')}
 {const _h=hurtMe;hurtMe=function(d,...a){const live=me.safe<=0&&!me.riding;
  if(live&&me.hp<=d&&count('ivel_lamp')&&known.lamp_d!==day){known.lamp_d=day;me.hp=40;me.safe=1.5;note('守夜灯忽然亮了。老西蒙的声音在耳边：“还没到你睡的时候。”（每天一次）',6);save();return}
@@ -5783,7 +6076,7 @@ BOOKS.guide.pages=[
 `第五章 · 赚钱
 
 【委托】和店主聊天会涨好感，熟了就能接委托：送东西、带东西来、去某个地方看看、击退坏人。
-【钓鱼】买了鱼竿去河边钓，鱼可以卖钱。
+【钓鱼】买了鱼竿去河边钓，鱼可以卖钱。浮标变红“!”时按工具键提竿，然后按住收线、松手放线：张力指针别冲进红区（会断线），也别松太久（鱼会吐钩）。鱼要冲刺时浮标会先抖一下，那时候松手！
 【种植】种花种菜，收成后卖掉。
 【拳击赛】健身房可以看对手战绩并下注，赢了拿双倍。
 【银行】存款每天有利息，也能贷款。身上钱太多，被打晕会丢。`,
@@ -5897,6 +6190,604 @@ function copDoors(dt){if(!inside||inside.name!=='银行')return;
  syncDoors()}
 {const _icu2=icUpdate;icUpdate=function(dt){_icu2(dt);try{copDoors(dt)}catch(e){}}}
 {const _bcd=bankCalm;bankCalm=function(){_bcd();for(const d of BKDOORS){d.cop=0;d.op=doorOk(d)?1:0}}}
+
+/* =====================================================================
+   新增内容：星期几 · 民族广场街头派对（周五、周六夜）· 车手亚历克斯（5 条赛道/赌注/声望）· 塞纳河斜坡飞跃
+   ===================================================================== */
+(function(){
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const guard=(f,w)=>{try{return f()}catch(e){showErr(e,w)}};
+const fxs=[];                                  // 浪花/特效
+const ncos=Math.cos,nsin=Math.sin;
+known.rc=known.rc||{w:0,l:0,j:{}};
+const RC=known.rc;RC.j=RC.j||{};
+
+/* ---------------------------------------------------------------- 一、街头派对 */
+const PX=5700,PY=1745;                          // 人群中心（民族广场）
+const STG={x:5680,y:1805,w:150,h:50},DJP={x:5755,y:1822};
+const PEX=[[6100,1720],[5900,1702],[5830,1532],[5640,1180],[5206,1386],[5253,1458],[5270,1542],[5420,1702],[5560,2080],[5260,1999],[4900,1972],[5600,900]];
+const partyOn=()=>{const h=hour(),w=wday();return(w===4||w===5)&&h>=19||(w===5||w===6)&&h<3};
+const partySetup=()=>{const h=hour(),w=wday();return(w===4||w===5)&&h>=17.5&&h<19};
+let SV=false,partyNear=false,pT=0,pKey=-1,pAnn=-1,pAnn2=-1,pDone=false;
+const PLINES=['民族广场！走走走！','听说今晚 DJ 特别猛','别挤别挤！','一起跳吧！','这音乐太上头了','明天还要上班……算了！','今晚不回家！','河边的斜坡你们见过吗？','有人在赌飙车，你知道吗？','啊啊啊，我的鞋被踩了'];
+function partyHour(){const h=hour();return h>=19?h-19:h+5}                // 派对开始后的小时数（0~8）
+function partyKey(){return hour()<12?day-1:day}                          // 当晚编号
+function goerSpot(near){for(let i=0;i<14;i++){let x,y;if(near&&i<9){x=near.x+rnd(-70,70);y=near.y+rnd(-45,45)}else{const a=rnd(0,6.283),r=Math.sqrt(Math.random());x=PX+ncos(a)*r*185;y=PY+nsin(a)*r*92}
+  if(!blocked(x,y,12)&&!npcs.some(o=>o.pty&&o.tg&&Math.hypot(o.tg.x-x,o.tg.y-y)<22))return{x,y}}return null}
+function spawnGoer(inPlace){let x,y;
+ if(inPlace){const s=goerSpot();if(!s)return;x=s.x;y=s.y}
+ else{const c=PEX.filter(p=>Math.hypot(p[0]-me.x,p[1]-me.y)>820);if(!c.length)return;const p=pick(c);x=p[0]+rnd(-30,30);y=p[1]+rnd(-30,30);if(blocked(x,y,12))return}
+ const n=spawn('civ',x,y);n.look=Math.random()*23|0;n.id2='party';n.pty=1;n.ph=rnd(0,6);n.spd=rnd(48,62);n.hx=x;n.hy=y;n.col=undefined;
+ if(inPlace){n.tg={x,y};n.act=Math.random()<.8?'dance':'cheer';n.at=rnd(4,16);n.gc={x,y}}return n}
+function spawnDJ(){const n=spawn('civ',DJP.x,DJP.y);n.look=20;n.id2='party';n.pty=1;n.role='dj';n.act='cheer';n.at=1e9;n.ph=0;n.hx=DJP.x;n.hy=DJP.y;n.hp=n.max=6;return n}
+function walkTo(n,x,y,sp,dt){const a=Math.atan2(y-n.y,x-n.x),ox=n.x,oy=n.y;
+ for(const k of [0,.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6]){move(n,ncos(a+k)*sp*dt,nsin(a+k)*sp*dt);if(Math.hypot(n.x-ox,n.y-oy)>sp*dt*.35)return true}return false}
+function goerThink(n,dt){
+ if(n.bark>0)n.bark-=dt;
+ if(n.role==='dj'){n.act='cheer';n.at=1e9;n.dir=null;if(!partyOn()){npcs.splice(npcs.indexOf(n),1);return true}
+  if(Math.hypot(n.x-DJP.x,n.y-DJP.y)>6){n.x=DJP.x;n.y=DJP.y}return true}
+ if(!partyOn()){                                    // 散场：往外走，走远了就消失
+  if(!n.ex){const E=pick(PEX);n.ex={x:E[0],y:E[1]}}
+  n.act=null;n.dir=0;const d=Math.hypot(n.x-n.ex.x,n.y-n.ex.y);
+  if(d<90||(dist(n,me)>900&&(n.lv=(n.lv||0)+dt)>5)){npcs.splice(npcs.indexOf(n),1);return true}
+  walkTo(n,n.ex.x,n.ex.y,n.spd*1.15,dt);return true}
+ if(n.act){n.dir=null;if(Math.random()<dt*.05&&!(n.bark>0)){n.say=pick(PLINES);n.bark=2.4}return false}      // 跳舞中，交给 civAct
+ if(!n.tg){const cur=Math.hypot(n.x-PX,n.y-PY)<230;n.tg=goerSpot(cur&&Math.random()<.75?n:null);if(!n.tg)n.tg={x:PX,y:PY+30};n.wk=0}
+ const d=Math.hypot(n.x-n.tg.x,n.y-n.tg.y);
+ if(d>16){n.dir=0;n.wk=(n.wk||0)+dt;if(n.wk>40||(n.wk>14&&dist(n,me)>700&&Math.hypot(n.x-PX,n.y-PY)>260)){if(!blocked(n.tg.x,n.tg.y,12)){n.x=n.tg.x;n.y=n.tg.y}else n.tg=null;return true}
+  walkTo(n,n.tg.x,n.tg.y,n.spd*1.1,dt);if(Math.random()<dt*.04&&!(n.bark>0)){n.say=pick(PLINES);n.bark=2.4}return true}
+ n.act=Math.random()<.78?'dance':'cheer';n.at=rnd(6,20);n.gc={x:n.tg.x,y:n.tg.y};n.ph=rnd(0,6);n.tg=null;n.dir=null;return true}
+/* 亚历克斯：像路人一样在自己的车旁边闲逛、停一停、靠着车站一会儿 */
+const RWR=92;
+function racerWander(n,dt){
+ const H=RC.home;if(!H||inside){n.dir=null;return}
+ const dh=Math.hypot(n.x-H.x,n.y-H.y);
+ if(dh>RWR+70){n.rt=null;n.dir=0;walkTo(n,H.x,H.y,60,dt);return}              // 被挤到太远：走回车旁
+ if(dist(n,me)<(me.car?110:72)){n.dir=null;n.rt=null;n.rest=Math.max(n.rest||0,1.2);return}   // 你走近了：停下来等你搭话
+ if(n.rest>0){n.rest-=dt;n.dir=null;return}
+ if(!n.rt){
+  for(let i=0;i<12&&!n.rt;i++){const a=rnd(0,6.283),r=Math.random()<.4?rnd(40,52):rnd(42,RWR),x=H.x+ncos(a)*r,y=H.y+nsin(a)*r;if(!blocked(x,y,12))n.rt={x,y}}
+  if(!n.rt){n.rest=2;n.dir=null;return}
+  n.stk=0}
+ let tx=n.rt.x,ty=n.rt.y;
+ {const sx=tx-n.x,sy=ty-n.y,sl=sx*sx+sy*sy||1,q=cl(((H.x-n.x)*sx+(H.y-n.y)*sy)/sl,0,1),px=n.x+sx*q,py=n.y+sy*q;      // 路线穿过车身就绕一下
+  if(Math.hypot(px-H.x,py-H.y)<34&&Math.hypot(n.x-H.x,n.y-H.y)>30){const nx=-sy,ny=sx,sg=((px-H.x)*nx+(py-H.y)*ny)>=0?1:-1,nl=Math.hypot(nx,ny)||1;tx=H.x+sg*nx/nl*50;ty=H.y+sg*ny/nl*50}}
+ if(Math.hypot(n.x-n.rt.x,n.y-n.rt.y)<10){n.rt=null;n.rest=rnd(2,7);n.dir=null;return}
+ /* 前面有车/障碍：提前侧身绕开，不硬顶 */
+ {const a=Math.atan2(ty-n.y,tx-n.x);
+  if(blocked(n.x+ncos(a)*26,n.y+nsin(a)*26,12)){let ok=false;const sg=n.sd||(n.sd=Math.random()<.5?1:-1);
+   for(const k of [.8,-.8,1.4,-1.4,2.0,-2.0]){const b=a+k*sg;if(!blocked(n.x+ncos(b)*26,n.y+nsin(b)*26,12)){tx=n.x+ncos(b)*60;ty=n.y+nsin(b)*60;ok=true;break}}
+   if(!ok){n.dir=null;n.stk=(n.stk||0)+dt;if(n.stk>1){n.rt=null;n.sd=-sg;n.rest=.4;n.stk=0}return}}}
+ n.dir=0;
+ if(walkTo(n,tx,ty,40,dt)){n.stk=0}
+ else if((n.stk=(n.stk||0)+dt)>1){n.rt=null;n.sd=-(n.sd||1);n.rest=.4;n.dir=null;n.stk=0}
+ /* 长时间原地没进展（被车夹住等）：重新选目标 */
+ n.pg=(n.pg||0)+dt;if(n.pg>1.5){n.pg=0;if(n.pgx!==undefined&&Math.hypot(n.x-n.pgx,n.y-n.pgy)<6){n.rt=null;n.sd=-(n.sd||1);n.rest=.3}n.pgx=n.x;n.pgy=n.y}}
+const _think=think;
+think=function(n,dt){
+ if(n.pty&&!n.angry&&!(n.fleeT>0)&&!(n.freeze>0)&&!(n.phone>0)&&!(n.fight>0)){n.cool-=dt;n.wt-=dt;if(guard(()=>goerThink(n,dt),'派对'))return;
+  return _think(n,dt)}
+ if(n.id2==='racer'&&!n.angry&&!(n.fleeT>0)&&!(n.freeze>0)&&!(n.phone>0)&&!(n.fight>0)){n.cool-=dt;n.wt-=dt;n.act=null;n.dir=null;n.say&&n.bark>0&&(n.bark-=dt);
+  guard(()=>racerWander(n,dt),'车手');return}
+ return _think(n,dt)};
+function partyTick(dt){
+ const on=partyOn(),pd=Math.hypot(me.x-PX,me.y-PY);
+ SV=!inside&&(on||partySetup());partyNear=on&&!inside&&pd<900;
+ const h=hour();
+ if((wday()===4||wday()===5)&&h>=8&&h<18&&pAnn2!==day){pAnn2=day;note('今晚（'+WDN[wday()]+'）民族广场有街头派对，19 点开始，DJ、人群和舞台都会出现',7)}
+ if((wday()===4||wday()===5)&&h>=18&&h<19&&pAnn!==day){pAnn=day;note('听说今晚民族广场有街头派对，19 点开始（周五、周六夜晚）',6)}
+ if((pT-=dt)>0)return;pT=.35;
+ const crowd=npcs.filter(n=>n.pty);
+ if(!on){return}
+ if(pd>3300){if(crowd.length){for(const n of crowd)npcs.splice(npcs.indexOf(n),1);pKey=-1}return}
+ if(!crowd.some(n=>n.role==='dj'))spawnDJ();
+ const ph=partyHour(),lvl=ph>=6?Math.max(.1,1-(ph-6)/2):Math.min(1,.25+ph/1.6),target=Math.round(44*lvl),cnt=crowd.filter(n=>!n.role).length;
+ if(pKey!==partyKey()&&pd<2200){pKey=partyKey();if(ph>.7)for(let i=0;i<Math.round(target*.65);i++)spawnGoer(true)}
+ else if(cnt<target&&!inside)spawnGoer(false);
+ if(cnt>target+6){const n=crowd.find(o=>!o.role&&o.act&&dist(o,me)>700);if(n)npcs.splice(npcs.indexOf(n),1)}
+ if(!inside&&pd<260&&pAnn!==-day-100){pAnn=-day-100;note('街头派对！DJ 在台上，整个广场都在跳舞',5)}}
+
+/* 舞台与灯光 */
+function drawStage(){
+ if(!SV||inside)return;
+ const on=partyOn(),x=STG.x,y=STG.y,w=STG.w,hh=STG.h,tt=t,cx=x+w/2;
+ if(on){g.save();const tw=34;for(let gx=-5;gx<=5;gx++)for(let gy=-2;gy<=2;gy++){const px=PX+gx*tw,py=PY+8+gy*tw*.8;if(blocked(px,py,5))continue;g.globalAlpha=.17;box(px-tw/2+1,py-tw*.4+1,tw-2,tw*.8-2,['#ff4fa3','#4fd1ff','#ffd24f','#8f5bff'][(gx+gy+Math.floor(tt*2.2)+16)&3])}g.restore()}
+ box(x+7,y+8,w,hh,'rgba(0,0,0,.28)');
+ box(x,y,w,hh,'#2a2d38');box(x,y,w,5,'#4b5063');box(x,y+hh-9,w,9,'#14161c');
+ for(let i=0;i<15;i++)box(x+4+i*10,y+hh-7,7,4,on?'hsl('+((tt*90+i*24)%360|0)+',90%,60%)':'#3a3d48');
+ /* 后方 LED 墙 */
+ box(x+6,y-60,w-12,56,'#0d0f16');for(let i=0;i<22;i++){const bh=on?6+Math.abs(Math.sin(tt*3.2+i*.7))*40:4;box(x+9+i*6.2,y-6-bh,4.6,bh,on?'hsl('+((tt*60+i*14)%360|0)+',95%,58%)':'#2c2f3a')}
+ box(x-2,y-66,w+4,7,'#1b1d25');box(x-4,y-66,5,70,'#1b1d25');box(x+w-1,y-66,5,70,'#1b1d25');
+ for(let i=0;i<8;i++){const lx=x+10+i*(w-20)/7;dot(lx,y-62,3.6,on?'hsl('+((tt*120+i*45)%360|0)+',95%,65%)':'#555')}
+ /* 音箱 */
+ const pu=on?Math.abs(Math.sin(tt*Math.PI*2.07)):0;for(const sx of [x-30,x+w+8]){box(sx,y-30,22,44,'#16171c');box(sx+1,y-29,20,3,'#2a2c35');dot(sx+11,y-14,6.5+pu*2.2,'#2b2d37');dot(sx+11,y-14,2.6+pu,'#4b4f60');dot(sx+11,y+4,4.5+pu*1.2,'#2b2d37')}
+ /* DJ 台 */
+ box(DJP.x-30,DJP.y+4,60,15,'#101116');box(DJP.x-30,DJP.y+4,60,3,'#33364a');
+ for(const dx of [-16,16]){dot(DJP.x+dx,DJP.y+12,7,'#1e2028');g.strokeStyle='#8a8fa5';g.lineWidth=1.3;g.beginPath();g.moveTo(DJP.x+dx,DJP.y+12);g.lineTo(DJP.x+dx+ncos(tt*(on?5:0)+dx)*6,DJP.y+12+nsin(tt*(on?5:0)+dx)*6);g.stroke()}
+ text(on?'街 头 派 对':'派对布置中…',cx,y-76,15,on?'hsl('+((tt*70)%360|0)+',90%,70%)':'#c9c3a8');
+ /* 彩灯串 */
+ if(on||true){const A=[[x-4,y-62],[x+w+4,y-62]],B=[[5530,1735],[5935,1715]];
+  for(let k=0;k<2;k++)for(let m=0;m<2;m++){const a=A[k],b=B[m],steps=14;g.strokeStyle='rgba(30,30,36,.7)';g.lineWidth=1;g.beginPath();
+   for(let i=0;i<=steps;i++){const f=i/steps,px=a[0]+(b[0]-a[0])*f,py=a[1]+(b[1]-a[1])*f+nsin(f*Math.PI)*16;i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();
+   for(let i=1;i<steps;i++){const f=i/steps,px=a[0]+(b[0]-a[0])*f,py=a[1]+(b[1]-a[1])*f+nsin(f*Math.PI)*16;dot(px,py+2,2.3,on?'hsl('+(((i*47+k*90+m*160)+(tt*60|0))%360)+',95%,62%)':'#8a8470')}}
+  for(const q of B){box(q[0]-2,q[1]-2,4,38,'#2a2c33');dot(q[0],q[1]-2,3,'#555')}}}
+function drawPoster(){
+ if(SV||inside)return;const v=view(),x=5604,y=1712;if(x<v.x-80||x>v.x+W/v.z+80||y<v.y-80||y>v.y+H/v.z+80)return;
+ box(x-2,y+10,4,28,'#5a4a3a');box(x-44,y-34,88,46,'#2a2d38');box(x-42,y-32,84,42,'#f3e7c6');
+ text('街头派对',x,y-19,12,'#c2185b');text('周五·周六 19:00',x,y-6,9,'#4a3a30');text('民族广场',x,y+6,9,'#4a3a30')}
+const _dng=drawNightGlow;
+drawNightGlow=function(ng){_dng(ng);
+ if(inside||!partyOn())return;const v=view();if(STG.x>v.x+W/v.z+500||STG.x<v.x-700||STG.y>v.y+H/v.z+500||STG.y<v.y-600)return;
+ const k=Math.max(.65,ng),cx=STG.x+STG.w/2,cy=STG.y-50,tt=t;g.save();g.globalCompositeOperation='lighter';
+ const gr0=g.createRadialGradient(cx,STG.y+10,10,cx,STG.y+10,300);gr0.addColorStop(0,'hsla('+((tt*40)%360|0)+',90%,60%,'+k*.32+')');gr0.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr0;g.fillRect(cx-300,STG.y-290,600,600);
+ for(let i=0;i<5;i++){const ba=-Math.PI/2+nsin(tt*.9+i*1.3)*.95,L=330+60*nsin(tt*1.7+i),ex=cx+(i-2)*34+ncos(ba)*L,ey=cy+nsin(ba)*L*.55+120,gr=g.createLinearGradient(cx+(i-2)*34,cy,ex,ey);
+  const hu=((tt*55+i*72)%360|0);gr.addColorStop(0,'hsla('+hu+',95%,65%,'+k*.7+')');gr.addColorStop(1,'hsla('+hu+',95%,65%,0)');g.fillStyle=gr;g.beginPath();g.moveTo(cx+(i-2)*34-3,cy);g.lineTo(cx+(i-2)*34+3,cy);g.lineTo(ex+24,ey);g.lineTo(ex-24,ey);g.closePath();g.fill()}
+ for(let i=0;i<7;i++){const px=PX+nsin(tt*.6+i*1.9)*165,py=PY+10+ncos(tt*.8+i*2.3)*70,hu=((tt*45+i*55)%360|0),gr=g.createRadialGradient(px,py,2,px,py,46);gr.addColorStop(0,'hsla('+hu+',95%,60%,'+k*.4+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(px-46,py-46,92,92)}
+ g.restore()};
+
+/* 派对 BGM：124 BPM 浩室 */
+window.bgmParty=function(B){const sp=60/124/4,bar=bgmStep%4,R=[45,41,43,40][bar];
+ for(let i=0;i<16;i++){const t0=bgmT+i*sp;
+  if(i%4===0)kk(t0,.2,B);
+  if(i%4===2){nz(t0,.07,.035,'highpass',8000,B);b808(R,t0,sp*1.7,.16,B)}
+  if(i===4||i===12)nz(t0,.16,.08,'bandpass',1900,B);
+  if(i%2===1)nz(t0,.03,.014,'highpass',9000,B);
+  if([3,6,10,14].includes(i))[0,3,7].forEach(o=>tone(R+24+o,t0,sp*1.2,'square',.007,B));
+  if(i%2===1)tone(R+36+[0,7,12,15][(i>>1)%4],t0,sp*.9,'sawtooth',.009,B)}
+ bgmT+=sp*16;bgmStep++};
+/* 赛车 BGM：150 BPM */
+window.bgmRace=function(B){const sp=60/150/4,bar=bgmStep%4,R=[38,38,41,36][bar];
+ for(let i=0;i<16;i++){const t0=bgmT+i*sp;
+  if(i%4===0)kk(t0,.22,B);if(i%2===0)nz(t0,.04,.025,'highpass',8000,B);if(i===4||i===12)nz(t0,.12,.09,'bandpass',2000,B);
+  tone(R+(i%8===6?12:0),t0,sp*.8,'sawtooth',.026,B);
+  if([0,3,6,8,11,14].includes(i))tone(R+36+[0,3,7,10,12,7][[0,3,6,8,11,14].indexOf(i)],t0,sp*1.4,'square',.011,B)}
+ bgmT+=sp*16;bgmStep++};
+window.bgmExtra=function(){if(race&&race.st!=='done')return'race';if(partyNear)return'party';return null};
+
+/* DJ 对话 + 人物装饰 */
+const DJL=['DJ：周五、周六晚上，民族广场，不见不散。','DJ：想找刺激？修车厂旁边的亚历克斯，随时奉陪。他的赌注一赔一。','DJ：塞纳河边那些黄黑条纹的斜坡看到了吗？时速 85 以上冲上去，能飞过河。','DJ：别在舞池里动手，我们这边的人比警察多。','DJ：今晚的曲子，是我昨晚在河边想出来的。'];
+let djI=0;
+const _dnp=drawNpc;
+drawNpc=function(n){_dnp(n);if(!n||n.hp<=0||n.inb>0)return;
+ if(n.role==='dj'&&!SIL){const x=n.x,y=n.y;g.strokeStyle='#15151a';g.lineWidth=2.4;g.beginPath();g.arc(x,y-14,9,Math.PI,0);g.stroke();dot(x-9,y-12,3.4,'#e33');dot(x+9,y-12,3.4,'#e33');text('DJ',x,y-34,12,'#ffd24f')}
+ else if(n.id2==='racer'&&!SIL){text('🏁 亚历克斯',n.x,n.y-30,12,'#ffb347')}};
+
+/* ---------------------------------------------------------------- 二、河边斜坡 */
+const RAMPS=[],RL=64,RW=50;
+for(const sx of [380,1090,1800,5820]){
+ const cy=riverY(sx),s=(riverY(sx+5)-riverY(sx-5))/10,L=Math.hypot(s,1),nx=-s/L,ny=1/L;
+ for(const side of ['N','S']){if(sx===380&&side==='N')continue;const sg=side==='N'?-1:1,lx=sx+sg*nx*108,ly=cy+sg*ny*108,dx=-sg*nx,dy=-sg*ny;     // dx,dy：起飞方向（指向河）
+  RAMPS.push({id:sx+side,st:sx,side,lx,ly,dx,dy,a:Math.atan2(dy,dx),L:RL,W:RW,nx:sg*nx,ny:sg*ny,hint:0})}}
+/* 清掉斜坡跑道和落地区里的树、路灯 */
+function inCorr(r,x,y,pad){const ax=x-r.lx,ay=y-r.ly,al=ax*r.dx+ay*r.dy,la=-ax*r.dy+ay*r.dx;
+ return(al>-(RL+600)-pad&&al<30+pad&&Math.abs(la)<48+pad)||(al>=-pad&&al<420+pad&&Math.abs(la)<58+pad)}
+function pruneRamps(){const bad=(o,p)=>RAMPS.some(r=>inCorr(r,o.x,o.y,p||0));
+ for(let i=trees.length-1;i>=0;i--)if(bad(trees[i],22))trees.splice(i,1);
+ for(let i=DECOR.length-1;i>=0;i--)if(bad(DECOR[i],14))DECOR.splice(i,1);
+ DEPTH=DEPTH.filter(o=>!(o.dk==='t'||o.dk==='d')||!bad(o,14));
+ SOLIDS=SOLIDS.filter(o=>!bad(o,o.r*.4+6)||STATUES.some(q=>q.x===o.x&&q.y===o.y))}
+guard(pruneRamps,'斜坡');
+function drawRamps(){if(inside)return;const v=view(),x0=v.x-300,x1=v.x+W/v.z+300,y0=v.y-300,y1=v.y+H/v.z+300;
+ for(const r of RAMPS){if(r.lx<x0||r.lx>x1||r.ly<y0||r.ly>y1)continue;
+  g.save();g.translate(r.lx,r.ly);g.rotate(r.a);const L=r.L,Wd=r.W;
+  box(-L+6,-Wd/2+6,L,Wd,'rgba(0,0,0,.28)');
+  /* 巴黎黄石灰岩：奶油黄，越靠河越亮（坡越高） */
+  const gr=g.createLinearGradient(-L,0,0,0);gr.addColorStop(0,'#c9b27a');gr.addColorStop(1,'#e9d9a6');g.fillStyle=gr;g.fillRect(-L,-Wd/2,L,Wd);
+  /* 石块接缝（交错砌法） */
+  g.strokeStyle='rgba(120,98,52,.45)';g.lineWidth=1;g.beginPath();
+  const bw=16,bh=Wd/4;for(let row=0;row<4;row++){const y=-Wd/2+row*bh;g.moveTo(-L,y);g.lineTo(0,y);for(let x=-L+(row%2?bw/2:0);x<0;x+=bw){g.moveTo(x,y);g.lineTo(x,y+bh)}}g.stroke();
+  /* 石面斑驳 */
+  for(let k=0;k<22;k++){const sd=(r.lx*7+r.ly*3+k*131)%997;const px=-L+(sd%97)/97*L,py=-Wd/2+((sd*7)%89)/89*Wd;g.fillStyle=k%2?'rgba(255,248,214,.25)':'rgba(140,112,60,.18)';g.fillRect(px,py,5+k%4*2,3+k%3)}
+  /* 两侧石栏（压顶 + 暗面） */
+  box(-L,-Wd/2-6,L,6,'#a8935c');box(-L,Wd/2,L,6,'#a8935c');box(-L,-Wd/2-6,L,2,'#e3d3a0');box(-L,Wd/2,L,2,'#e3d3a0');
+  /* 起飞唇口：深一点的石条 */
+  box(-9,-Wd/2,9,Wd,'#b59f66');box(-9,-Wd/2,2,Wd,'#efe1b0');
+  /* 路缘石墩 */
+  for(const sy of [-Wd/2-7,Wd/2+1]){box(-L-2,sy-1,8,8,'#d8c78e');box(-3,sy-1,8,8,'#d8c78e')}
+  /* 刻在石头上的箭头 */
+  g.fillStyle='rgba(110,88,46,.55)';for(let k=0;k<2;k++){const cx=-L+18+k*20;g.beginPath();g.moveTo(cx,-10);g.lineTo(cx+10,0);g.lineTo(cx,10);g.lineTo(cx+4,10);g.lineTo(cx+14,0);g.lineTo(cx+4,-10);g.closePath();g.fill()}
+  g.restore()}}
+const SLOW=.7,AIRT=v=>(.4+v/520)/SLOW;
+function airStart(c,sx,sy,v,a){c.air={t:0,T:AIRT(v),v,a,sx,sy,x0:sx,y0:sy}}
+function splash(x,y){fxs.push({x,y,t:0});for(let i=0;i<10;i++)puffs.push({x:x+rnd(-26,26),y:y+rnd(-22,22),l:rnd(.8,1.6)});if(AC&&SND_ON&&typeof noise==='function')noise(AC.currentTime,.6,.5,3500,300)}
+function rampLand(c,r){
+ const x=me.x,y=me.y;let ok=true;
+ if(waterBlock(x,y,15)){ok=false;splash(x,y);shake=.5;c.air=null;c.v=0;
+  me.x=r.lx-r.dx*r.L*.55;me.y=r.ly-r.dy*r.L*.55;me.dir=c.ang=c.va=r.a;me.moving=false;
+  carDmg(40);hurtMe(5);note('扑通！没飞过去，车掉进了塞纳河。（要时速 85 以上）',5);return}
+ if(blocked(x,y,15)){c.air=null;shake=.5;me.moving=false;const hv=Math.abs(c.v);if(!nudgeOut(me,15))unstick();c.v=hv*.15;carDmg(28);note('飞过来了，但撞上了对岸的东西！',4);return}
+ const fresh=!RC.j[r.st];c.air=null;c.v*=.9;shake=.45;smoke(x,y);
+ for(let i=0;i<8;i++)puffs.push({x:x+rnd(-20,20),y:y+rnd(-16,16),l:rnd(.6,1.3)});
+ if(AC&&SND_ON&&typeof noise==='function')noise(AC.currentTime,.25,.4,2200,150);
+ if(fresh){RC.j[r.st]=1;repAdd(0,2);note('飞过塞纳河了！！街头声望 +2',5)}else note('漂亮！飞过了塞纳河',3);
+ lunaSaw('jump')}
+function rampCheck(c,dt){
+ if(c.air){const a=c.air;a.t+=dt;const v=a.v;me.x+=ncos(a.a)*v*SLOW*dt;me.y+=nsin(a.a)*v*SLOW*dt;me.moving=false;pedal.gas=pedal.brake=false;
+  me.dir=c.ang;if(Math.random()<dt*14)puffs.push({x:me.x,y:me.y,l:.6});
+  if(a.t>=a.T)rampLand(c,a.r);return true}
+ for(const r of RAMPS){const ax=me.x-r.lx,ay=me.y-r.ly,al=ax*r.dx+ay*r.dy,la=-ax*r.dy+ay*r.dx;
+  if(al<-r.L||al>6||Math.abs(la)>r.W/2+4)continue;
+  const v=c.v||0;if(Math.abs(angDiff(c.va,r.a))>.8||v<40)continue;
+  if(al<-r.L+26&&t>r.hint){r.hint=t+5;note('河边斜坡：时速要 85 km/h 以上，笔直冲上去才飞得过河',4)}
+  if(al>=-14){if(v>=150){airStart(c,me.x,me.y,v,c.va);c.air.r=r;note('起飞！',1.5);shake=.2;if(AC&&SND_ON)sfx('hit')}else if(t>r.hint-3){r.hint=t+5;note('太慢了，没飞起来。退后再冲一次！',3)}}
+  return false}
+ return false}
+const _drv=driveMe;
+driveMe=function(dx,dy,m,dt){const c=me.car;if(c&&!inside&&c.air){rampCheck(c,dt);return}_drv(dx,dy,m,dt);if(me.car&&!inside)guard(()=>rampCheck(me.car,dt),'斜坡')};
+const _dcar=drawCar;
+drawCar=function(c2,x=c2.x,y=c2.y){if(!c2.air)return _dcar(c2,x,y);
+ const p=cl(c2.air.t/c2.air.T,0,1),s=nsin(p*Math.PI),hgt=s*30,k=1+s*.2,kk2=CARS[c2.type]||CARS.sedan;
+ g.save();g.translate(x,y);g.rotate(c2.ang);g.fillStyle='rgba(0,0,0,'+(.3-.12*s)+')';g.beginPath();g.ellipse(0,0,kk2.l/2*(1-.1*s),kk2.w/2*(1-.1*s),0,0,7);g.fill();g.restore();
+ g.save();g.translate(x,y-hgt);g.scale(k,k);g.translate(-x,-y);_dcar(c2,x,y);g.restore()};
+const _view=view;
+view=function(){const v=_view();if(!inside&&me.car&&me.car.air){const a=me.car.air,s=nsin(cl(a.t/a.T,0,1)*Math.PI),z=v.z*(1-.07*s),cx=v.x+W/v.z/2,cy=v.y+H/v.z/2;return{z,x:cx-W/z/2,y:cy-H/z/2}}return v};
+function drawFx(){for(let i=fxs.length-1;i>=0;i--){const f=fxs[i];f.t+=1/60;if(f.t>1.4){fxs.splice(i,1);continue}
+  g.save();g.strokeStyle='rgba(235,248,255,'+Math.max(0,1-f.t/1.4)+')';g.lineWidth=3;for(let k=0;k<3;k++){const r=10+(f.t*80)+k*16;g.beginPath();g.arc(f.x,f.y,r,0,7);g.stroke()}
+  for(let k=0;k<9;k++){const a=k*.7,r=f.t*70,hh=nsin(f.t*Math.PI)*46;dot(f.x+ncos(a)*r,f.y+nsin(a)*r*.6-hh,3.2,'rgba(220,240,255,'+Math.max(0,1-f.t/1.4)+')')}g.restore()}}
+
+/* ---------------------------------------------------------------- 三、车手亚历克斯 + 赛道 */
+let race=null;
+const RP={x:2775,y:2600};                          // 亚历克斯站的位置（修车厂旁）
+const ROUTES=[
+ {id:'ring',name:'南城夜环',star:2,aggr:.25,loop:1,desc:'修车厂出发，绕过贫民窟和南城，回到起点。最短，但路边的人不好惹。',
+  pts:[[2850,2920],[2350,2920],[1885,2820],[2070,2500],[2800,2250]],gates:[[2850,2920],[2350,2920],[1885,2820],[2070,2500],[2800,2250]]},
+ {id:'bank',name:'河岸直线冲刺',star:2,aggr:.2,desc:'沿着塞纳河南岸一路向东，几乎全是直道，比的是车速。',
+  pts:[[2800,2250],[3140,2230],[3490,2230],[3490,2013],[3600,2040],[3910,2085],[4200,2095],[4470,2065],[4700,2030],[4900,1972],[5260,1999],[5560,2080]],gates:[[3490,2230],[3910,2085],[4470,2065],[4900,1972],[5260,1999],[5560,2080]]},
+ {id:'bridge',name:'双桥环城',star:3,aggr:.35,loop:1,desc:'连过两座桥：先北上再南下，桥面窄、车多，最适合超车和别车。',
+  pts:[[2800,2250],[2900,1000],[3100,1139],[3330,1300],[3330,1560],[3600,1625],[3910,1672],[3910,2085],[3600,2040],[3490,2013],[3490,2230],[3140,2230],[2800,2250]],gates:[[2900,1000],[3330,1300],[3910,1672],[3910,2085],[3490,2230],[2800,2250]]},
+ {id:'east',name:'东区广场大环',star:4,aggr:.45,desc:'沿河岸向东，过岛桥，再绕共和广场、巴士底广场一路杀到民族广场。最长，弯多。',
+  pts:[[2800,2250],[3140,2230],[3490,2230],[3490,2013],[3600,2040],[3910,2085],[4200,2095],[4470,2065],[4700,2030],[4700,1850],[4700,1600],[4830,1542],[4847,1458],[4894,1386],[4966,1339],[5050,1322],[5134,1339],[5206,1386],[5253,1458],[5270,1542],[5420,1702],[5438,1610],[5490,1532],[5568,1480],[5660,1462],[5752,1480],[5830,1532],[5882,1610],[5900,1702]],gates:[[3490,2230],[3910,2085],[4700,2030],[4700,1600],[5050,1322],[5270,1542],[5660,1462],[5900,1702]]},
+ {id:'jump',name:'飞越塞纳河',star:5,aggr:.5,jump:1,needTop:285,desc:'先绕到城东南，再从河南岸的斜坡冲上去，直接飞到民族广场那一侧。走桥要多绕很远——敢不敢飞？（需要较快的车）',
+  pts:[[2800,2250],[3140,2230],[3490,2230],[3490,2960],[4700,2960],[5260,2900],[5560,2900]],gates:[[3490,2230],[3490,2960],[4700,2960],[5560,2900]]}];
+const roadPt=(x,y)=>{let best=null,bd=1e9;for(const [a,b] of EDGES){const A=NODES[a],B=NODES[b],dx=B[0]-A[0],dy=B[1]-A[1],q=cl(((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy),0,1),px=A[0]+dx*q,py=A[1]+dy*q,d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best={x:px,y:py,edge:[a,b]}}}return best};
+function dpath(a,b){const D=new Map([[a,0]]),P=new Map(),Q=[[0,a]],done=new Set();
+ while(Q.length){Q.sort((p,q)=>p[0]-q[0]);const [d,u]=Q.shift();if(done.has(u))continue;done.add(u);if(u===b)break;
+  for(const v of ADJ[u]){const nd=d+len(u,v);if(!D.has(v)||nd<D.get(v)){D.set(v,nd);P.set(v,u);Q.push([nd,v])}}}
+ if(!done.has(b))return[];const out=[];for(let u=b;u!==undefined;u=P.get(u))out.unshift(u);return out}
+const pl=p=>{let L=0;for(let i=1;i<p.length;i++)L+=len(p[i-1],p[i]);return L};
+function buildRoute(R){
+ const S=roadPt(RP.x,RP.y),F=nodeNear(...R.pts[0]);
+ const opts=S.edge.map(u=>{const p=dpath(u,F);return{u,p,L:Math.hypot(NODES[u][0]-S.x,NODES[u][1]-S.y)+pl(p)}}).sort((a,b)=>a.L-b.L);
+ let nodes=opts[0].p.slice();
+ for(let i=1;i<R.pts.length;i++){const a=nodeNear(...R.pts[i-1]),b=nodeNear(...R.pts[i]),p=dpath(a,b);nodes.push(...p.slice(1))}
+ const poly=[{x:S.x,y:S.y}];for(const i of nodes){const q=NODES[i],l=poly[poly.length-1];if(Math.hypot(q[0]-l.x,q[1]-l.y)>8)poly.push({x:q[0],y:q[1]})}
+ if(R.loop){const last=nodes[nodes.length-1],e=S.edge.map(u=>({u,L:pl(dpath(last,u))})).sort((a,b)=>a.L-b.L)[0].u;
+  for(const i of dpath(last,e).slice(1)){const q=NODES[i];poly.push({x:q[0],y:q[1]})}poly.push({x:S.x,y:S.y})}
+ let ramp=null;
+ if(R.jump){ramp=RAMPS.find(r=>r.id==='5820S');const tx=5560,dd=(tx-ramp.lx)/(-ramp.dx||-1);
+  // 跑道起点：沿起飞方向反向，直到和 140→130 号路（x=5560）相交
+  const k=(tx-ramp.lx)/(-ramp.dx),ru={x:ramp.lx-ramp.dx*k,y:ramp.ly-ramp.dy*k};
+  poly.push(ru);poly.push({x:ramp.lx-ramp.dx*10,y:ramp.ly-ramp.dy*10,jump:ramp});
+  const lx=ramp.lx+ramp.dx*268,ly=ramp.ly+ramp.dy*268;poly.push({x:lx,y:ly,land:1});poly.push({x:5900,y:1702})}
+ const arc=[0];for(let i=1;i<poly.length;i++)arc.push(arc[i-1]+Math.hypot(poly[i].x-poly[i-1].x,poly[i].y-poly[i-1].y));
+ // 检查点
+ const gates=[];let gi=0;
+ const gp=R.jump?[...R.gates,[poly[poly.length-4].x,poly[poly.length-4].y],[5900,1702]]:R.gates.slice();
+ for(const q of gp){let bi=-1,bd=1e9;for(let i=gi;i<poly.length;i++){const d=Math.hypot(poly[i].x-q[0],poly[i].y-q[1]);if(d<bd){bd=d;bi=i}}if(bi>=0&&bi>=gi){gates.push({x:poly[bi].x,y:poly[bi].y,i:bi,arc:arc[bi]});gi=bi}}
+ if(R.loop){const l=poly[poly.length-1];if(!gates.length||gates[gates.length-1].i<poly.length-1)gates.push({x:l.x,y:l.y,i:poly.length-1,arc:arc[poly.length-1]})}
+ const fin=gates[gates.length-1],lp=poly[poly.length-1];if(fin.i!==poly.length-1)gates.push({x:lp.x,y:lp.y,i:poly.length-1,arc:arc[poly.length-1]});
+ return{R,poly,arc,gates,S,total:arc[arc.length-1],ramp}}
+function pickRoute(){const top=me.car?carSpec(me.car).top:300,c=ROUTES.filter(r=>r.id!==RC.last&&(!r.needTop||top>=r.needTop));return pick(c.length?c:ROUTES.filter(r=>!r.needTop))}
+
+/* 亚历克斯与他的车 */
+function mkParked(){const S=roadPt(RP.x,RP.y);if(!S)return null;const A=NODES[S.edge[0]],B=NODES[S.edge[1]],l=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/l,uy=(B[1]-A[1])/l,
+  x=S.x-uy*66,y=S.y+ux*66+40;
+ return{x,y,ang:Math.atan2(uy,ux)+Math.PI,spd:0,type:'sport',max:0,reckless:false,col:'#12161c',park:1e9,stun:0,ghost:0,wait:0,hits:0,traffic:true,sw:1,a:S.edge[0],b:S.edge[1],nx:S.edge[0],s:0,off:66,racer:1,show:1}}
+function racerCheck(dt){if((racerCheck.t=(racerCheck.t||0)-dt)>0)return;racerCheck.t=3;if(inside||race)return;
+ let rn=npcs.find(n=>n.id2==='racer');
+ {const pc=mkParked();RC.home=pc?{x:pc.x,y:pc.y}:{x:RP.x,y:RP.y}}      // 车手的活动中心 = 他那辆车
+ if(!rn){if(RC.dead&&t<RC.dead+60)return;const p=freeSpot(RC.home.x+42,RC.home.y);rn=spawn('civ',p[0],p[1]);rn.id2='racer';rn.look=7;rn.hx=p[0];rn.hy=p[1];rn.ph=0}
+ if(!race&&!cars.some(c=>c.show)){const c=mkParked();if(c&&!blocked(c.x,c.y,14))cars.push(c)}
+ if(!rn.hp||rn.hp<=0)RC.dead=t}
+/* 声望带来的赌注 */
+const RBETS=[0,20,50,100,200,500];
+function routeSVG(cv,B){const g2=cv.getContext('2d'),w=cv.width,h=cv.height;g2.fillStyle='#e9e2cf';g2.fillRect(0,0,w,h);
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of B.poly){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ x0-=260;x1+=260;y0-=200;y1+=200;const sc=Math.min(w/(x1-x0),h/(y1-y0)),ox=(w-(x1-x0)*sc)/2-x0*sc,oy=(h-(y1-y0)*sc)/2-y0*sc,X=x=>x*sc+ox,Y=y=>y*sc+oy;
+ g2.strokeStyle='#8cc3e0';g2.lineWidth=Math.max(5,150*sc);g2.lineCap='round';g2.beginPath();for(let x=x0-200;x<=RIVER_END&&x<x1+200;x+=60)x>x0-200&&x===x0-200+60?g2.moveTo(X(x),Y(riverY(x))):g2.lineTo(X(x),Y(riverY(x)));g2.stroke();
+ g2.strokeStyle='#b9b2a2';g2.lineWidth=Math.max(1.5,60*sc);g2.beginPath();for(const [a,b] of EDGES){g2.moveTo(X(NODES[a][0]),Y(NODES[a][1]));g2.lineTo(X(NODES[b][0]),Y(NODES[b][1]))}g2.stroke();
+ g2.strokeStyle='#ff7a1a';g2.lineWidth=3.2;g2.lineJoin='round';g2.beginPath();B.poly.forEach((p,i)=>i?g2.lineTo(X(p.x),Y(p.y)):g2.moveTo(X(p.x),Y(p.y)));g2.stroke();
+ if(B.ramp){g2.fillStyle='#f2c230';g2.beginPath();g2.arc(X(B.ramp.lx),Y(B.ramp.ly),5,0,7);g2.fill();g2.strokeStyle='#222';g2.lineWidth=1.5;g2.stroke()}
+ B.gates.forEach((q,i)=>{g2.fillStyle=i===B.gates.length-1?'#222':'#fff';g2.strokeStyle='#ff7a1a';g2.lineWidth=2;g2.beginPath();g2.arc(X(q.x),Y(q.y),i===B.gates.length-1?6:4,0,7);g2.fill();g2.stroke()});
+ g2.fillStyle='#2e9a5b';g2.beginPath();g2.arc(X(B.poly[0].x),Y(B.poly[0].y),6,0,7);g2.fill();g2.strokeStyle='#fff';g2.stroke()}
+function openRace(msg){if(race)return;const rn=npcs.find(n=>n.id2==='racer');
+ const rec='战绩 '+RC.w+' 胜 '+RC.l+' 负 · 街头声望 '+rep.street;
+ let body='<p>金币 '+coins+' · '+rec+(msg?' · <b>'+msg+'</b>':'')+'</p>';
+ const say=(s)=>'<div style="background:#0000000a;border-radius:10px;padding:10px 12px;margin:8px 0"><b>亚历克斯</b>：'+s+'</div>';
+ if(stars>0){openPanel('车手亚历克斯',body+say('你被通缉了？别靠近我，我不想被条子盯上。'));return}
+ if(!me.car){openPanel('车手亚历克斯',body+say('想跟我跑一场？得先有辆车。买、借、抢……随你，把车开到我旁边停好，我再陪你比。')+'<p style="font-size:.84rem">规则：一赔一，赢了拿双倍赌注并增加街头声望；每次路线都不一样（共 5 条）；比赛中下车算弃权。</p>');return}
+ if(me.car.hp<25){openPanel('车手亚历克斯',body+say('你这车都快散架了，先修好再来。'));return}
+ const top=carSpec(me.car).top;if(!RC.next||(RC.next.needTop&&top<RC.next.needTop))RC.next=pickRoute();
+ const R=RC.next,B=buildRoute(R);let bet=RC.bet||0;if(bet>coins)bet=0;RC.bet=bet;
+ body+=say('今天跑「'+R.name+'」。别想着抄近路，检查点一个都不能漏。')
+  +'<div style="margin:6px 0"><b>'+R.name+'</b>　'+'★'.repeat(R.star)+'☆'.repeat(5-R.star)+'　全长约 '+Math.round(B.total/6)+' 米<br><span style="font-size:.82rem">'+R.desc+'</span></div>'
+  +'<canvas id="rcPrev" width="340" height="150" style="width:340px;height:150px;max-width:100%;border-radius:10px;display:block"></canvas>'
+  +'<p style="font-size:.78rem;opacity:.75">绿点：起点　黑点：终点　白点：检查点　黄点：河边斜坡</p>'
+  +'<p style="margin:10px 0 4px"><b>下注</b>：'+(bet?bet+' 金币（赢了拿 '+bet*2+'）':'不下注，只赛友谊赛')+'</p><div class="row" style="flex-wrap:wrap;gap:6px">'
+  +RBETS.map(v=>'<button data-bet="'+v+'"'+(v>coins?' disabled':'')+'>'+(v?v:'不押')+(v===bet?' ✓':'')+'</button>').join('')+(coins>0?'<button data-bet="'+coins+'">全部 '+coins+'</button>':'')+'</div>'
+  +'<p style="font-size:.8rem;line-height:1.6;margin-top:10px">赔率 1：1：你押多少他押同样多，赢了拿走双倍（含本金），输了赌注归他。赢了街头声望 +2（押得大再加）。亚历克斯会超你的车、挡你的路，甚至撞你；车越好他越强。比赛中下车、进屋或被打倒算弃权。</p>'
+  +'<div class="row"><span>车停好了，准备好就出发。</span><button data-go>开始比赛</button></div>';
+ openPanel('车手亚历克斯',body);const P=$('panel'),cv=$('rcPrev');if(cv)routeSVG(cv,B);
+ P.querySelectorAll('[data-bet]').forEach(e=>e.onclick=()=>{RC.bet=+e.dataset.bet;openRace()});
+ const go=P.querySelector('[data-go]');if(go)go.onclick=()=>{if(bet>coins){openRace('金币不够');return}closePanel();raceStart(B,bet)}}
+function raceStart(B,bet){
+ const c=me.car;if(!c){note('得先有车');return}
+ const R=B.R,poly=B.poly,S=B.S;let ux=poly[1].x-poly[0].x,uy=poly[1].y-poly[0].y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
+ const ang=Math.atan2(uy,ux);
+ let gx=S.x,gy=S.y;const tries=[0,60,-60,120,-120,200];
+ for(const k of tries){const x=S.x+ux*k,y=S.y+uy*k,lx=-uy*24,ly=ux*24;if(!blocked(x+lx,y+ly,17)&&!blocked(x-lx,y-ly,17)){gx=x;gy=y;break}}
+ const lx=-uy*24,ly=ux*24;
+ cars=cars.filter(o=>!(o.traffic&&Math.hypot(o.x-gx,o.y-gy)<260&&!o.show)&&!o.show&&!o.racer);
+ coins-=bet;known.rcBet=bet;RC.last=R.id;RC.next=null;hunger=Math.max(0,hunger-4);
+ const top=carSpec(c).top;
+ const ai={hp:CARS.sport.hp,x:gx+lx,y:gy+ly,ang,spd:0,type:'sport',max:0,reckless:false,col:'#12161c',park:0,stun:0,ghost:1e9,wait:0,hits:0,traffic:false,police:false,racer:1,i:1,lat:0,latT:0,lt:0,v:0,stk:0,pass:0,ramT:0,ramCd:3,blk:0};
+ cars.push(ai);
+ c.x=me.x=gx-lx;c.y=me.y=gy-ly;me.dir=c.ang=c.va=ang;c.v=0;c.drift=false;pedal.gas=pedal.brake=false;
+ const vmax=cl(top*(.87+.03*R.star),R.jump?310:200,440);
+ const rn0=npcs.find(n=>n.id2==='racer');if(rn0)npcs.splice(npcs.indexOf(rn0),1);   // 亚历克斯本人上车，不再站在路上
+  race={rn:rn0,B,R,bet,ai,st:'count',cd:3.4,tm:0,gi:0,vmax,grid:{x:gx-lx,y:gy-ly,ang},aiGrid:{x:gx+lx,y:gy+ly},out:0,msg:'',msgT:0,bump:0,aiDone:0,aiProg:0,top};
+ note('裁判：双方就位！赌注 '+bet+'，赢了拿 '+bet*2+'。',3);save()}
+function progOf(r){const B=r.B,g0=B.gates,k=r.gi;if(k>=g0.length)return B.total;const prev=k?g0[k-1].arc:0,seg=g0[k].arc-prev,dm=Math.hypot(me.x-g0[k].x,me.y-g0[k].y);return prev+cl(seg-dm,0,seg)}
+function raceEnd(res){const r=race;if(!r||r.st==='done')return;r.st='done';r.res=res;r.endT=4.2;known.rcBet=0;const R=r.R;
+ if(res==='win'){coins+=r.bet*2;RC.w++;let g2=2+(r.bet>=100?1:0)+(r.bet>=500?2:0);repAdd(0,g2);r.msg='你赢了！'+(r.bet?'拿到 '+r.bet*2+' 金币。':'')+'街头声望 +'+g2;note('你赢了「'+R.name+'」！'+(r.bet?'赌注 '+r.bet+'，拿到 '+r.bet*2+' 金币。':'')+'街头声望 +'+g2,6)}
+ else if(res==='lose'){RC.l++;r.msg='亚历克斯先到了';note('亚历克斯赢了。'+(r.bet?'赌注 '+r.bet+' 金币归他。':''),5)}
+ else if(res==='forfeit'){RC.l++;repAdd(0,-1);r.msg='弃权';note('你弃权了。'+(r.bet?'赌注归亚历克斯。':'')+'街头声望 -1',5)}
+ sfx('hit');shake=Math.max(shake||0,.3)}
+function raceClean(){const r=race;if(!r)return;cars=cars.filter(c=>c!==r.ai);race=null;
+ if(r.rn&&r.rn.hp>0&&!npcs.includes(r.rn)){const h=RC.home||{x:r.rn.hx,y:r.rn.hy},p=freeSpot(h.x+42,h.y);r.rn.x=p[0];r.rn.y=p[1];r.rn.hx=p[0];r.rn.hy=p[1];r.rn.rt=null;npcs.push(r.rn)}}   // 比赛结束，他回到修车厂旁
+function aiLaunch(a,pt,r){const v=Math.max(a.v,270);a.air={t:0,T:AIRT(v),v,sx:a.x,sy:a.y,x0:a.x,y0:a.y};a.air.tx=(r.B.poly[a.i+1]||pt).x;a.air.ty=(r.B.poly[a.i+1]||pt).y;a.air.a=a.ang;a.i++}
+function aiStep(r,dt){const a=r.ai,P=r.B.poly,R=r.R;
+ if(a.stun>0){a.stun-=dt;a.v=Math.max(0,a.v-500*dt);a.spd=a.v;return}
+ if(a.air){const w=a.air;w.t+=dt;const f=cl(w.t/w.T,0,1);a.x=w.sx+(w.tx-w.sx)*f;a.y=w.sy+(w.ty-w.sy)*f;a.spd=a.v=w.v;if(w.t>=w.T){a.air=null;a.v*=.95;a.x=w.tx;a.y=w.ty;if(a.i<P.length-1)a.i++;splashFx=0}return}
+ a.spd=Math.max(a.spd||0,99);
+ const ms=a.m||(a.m={sk:rnd(.94,1),ph:rnd(0,6),t:rnd(5,9),k:'',kt:0,lat:0,over:0,oi:-1});
+ while(a.i<P.length-1&&Math.hypot(a.x-P[a.i].x,a.y-P[a.i].y)<75&&!P[a.i].jump)a.i++;
+ const cur=P[a.i];
+ if(cur.jump){const d=Math.hypot(a.x-cur.x,a.y-cur.y);if(d<46){a.v=Math.max(a.v,r.top>=285?285:a.v);aiLaunch(a,cur,r);return}}
+ /* 前瞻点 */
+ const LA=64+a.v*.24;let ti=a.i,acc=Math.hypot(P[ti].x-a.x,P[ti].y-a.y);while(acc<LA&&ti<P.length-1&&!P[ti].jump){acc+=Math.hypot(P[ti+1].x-P[ti].x,P[ti+1].y-P[ti].y);ti++}
+ const tgt=P[ti],pv=P[Math.max(0,ti-1)];let tx=tgt.x-0,ty=tgt.y;const sl=Math.hypot(tgt.x-pv.x,tgt.y-pv.y)||1,rx=-(tgt.y-pv.y)/sl,ry=(tgt.x-pv.x)/sl;
+ /* 超车 / 挡车 / 撞车 / 躲交通 */
+ let latTarget=0,vcap=1e9;const me2={x:me.x,y:me.y,spd:me.car?me.car.v:0};
+ const q=rel(a,me2);r.gap=q.along;
+ if(r.ramCd>0)r.ramCd-=dt;if(a.ramT>0)a.ramT-=dt;if(a.pass>0)a.pass-=dt;
+ for(const o of cars){if(o===a||o.show||o.sw||o.air||o.police&&o.parked)continue;const z=rel(a,o);if(z.along>5&&z.along<125&&Math.abs(z.side)<32){vcap=Math.min(vcap,z.along<55?Math.max(0,o.spd*.85):o.spd*1.05+40);latTarget=z.side>0?-36:36}}
+ if(me.car&&!inside){
+  if(q.along>6&&q.along<135&&Math.abs(q.side)<34){                           // 玩家在前：超车
+   if(!a.pass||a.pass<=0){a.pass=2.6;a.ps=q.side>0?-1:1;if(Math.abs(q.side)<8)a.ps=Math.random()<.5?1:-1}latTarget=a.ps*38;if(q.along<48&&Math.abs(q.side)<22)vcap=Math.min(vcap,me2.spd*.92)}
+  else if(q.along<-8&&q.along>-150&&Math.abs(q.side)<48&&Math.abs(q.side)>6){                      // AI 在前：挡你
+   if(Math.random()<R.aggr*dt*1.2||a.blk>0){if(a.blk<=0)a.blk=1.2;latTarget=cl(q.side*1.0,-40,40)}}
+  if(Math.abs(q.along)<30&&Math.abs(q.side)>18&&Math.abs(q.side)<58&&r.ramCd<=0&&Math.random()<R.aggr*dt*1.6){a.ramT=.7;r.ramCd=rnd(5,9);a.rs=q.side>0?1:-1}
+  if(a.ramT>0)latTarget=a.rs*54}
+ if(a.blk>0)a.blk-=dt;
+ a.lat+=(latTarget-a.lat)*Math.min(1,dt*(a.ramT>0?8:3.6));
+ ms.t-=dt;if(ms.kt>0){ms.kt-=dt;if(ms.kt<=0)ms.k=''}
+ if(ms.t<=0){ms.t=rnd(6,13);if(Math.random()<.6){ms.k=pick(['wide','brake','lift']);ms.kt=rnd(.9,1.7);ms.sd=Math.random()<.5?-1:1}}
+ ms.lat+=((ms.k==='wide'?ms.sd*46:0)-ms.lat)*Math.min(1,dt*3);
+ const wob=Math.sin(r.tm*.8+ms.ph)*7+Math.sin(r.tm*2.1+ms.ph*1.7)*3;
+ let off=a.lat+ms.lat+wob;
+ for(let k=0;k<3&&off&&blocked(tgt.x+rx*off,tgt.y+ry*off,16);k++)off*=.5;   // 窄路、桥面上不要偏到栏杆里去
+ if(off&&blocked(tgt.x+rx*off,tgt.y+ry*off,16))off=0;
+ tx+=rx*off;ty+=ry*off;
+ /* 弯道降速 */
+ let sev=0;{let ang0=Math.atan2(P[Math.min(a.i+1,P.length-1)].y-P[a.i].y,P[Math.min(a.i+1,P.length-1)].x-P[a.i].x),dd=Math.hypot(P[a.i].x-a.x,P[a.i].y-a.y);
+  for(let j=a.i+1;j<P.length-1&&dd<260;j++){const a2=Math.atan2(P[j+1].y-P[j].y,P[j+1].x-P[j].x);sev=Math.max(sev,Math.abs(angDiff(a2,ang0)));dd+=Math.hypot(P[j].x-P[j-1].x,P[j].y-P[j-1].y)}}
+ if(sev>.5){if(ms.oi!==a.i){ms.oi=a.i;ms.over=Math.random()<.35?rnd(.12,.28):0}}else ms.over=0;
+ const cornerF=Math.min(1,1-Math.min(.62,sev/1.6)*(.85+.3*(5-R.star)/5)+ms.over);
+ /* 橡皮筋：领先放慢、落后加速 */
+ const pm=progOf(r),pa=r.B.arc[Math.min(a.i,P.length-1)]-Math.hypot(P[Math.min(a.i,P.length-1)].x-a.x,P[Math.min(a.i,P.length-1)].y-a.y)*0;r.aiProg=pa;
+ const rb=1+cl((pm-pa)/800,-.16,.14);
+ let tv=Math.min(r.vmax*ms.sk*(ms.k==='brake'?.5:ms.k==='lift'?.78:1)*cornerF*rb,vcap);if(r.R.jump&&P[Math.min(a.i+1,P.length-1)]&&(P[a.i].jump||(P[a.i+1]&&P[a.i+1].jump)))tv=Math.max(tv,Math.min(300,r.vmax+40));
+ a.v+=cl(tv-a.v,-400*dt,230*dt);
+ /* 转向 */
+ let des=Math.atan2(ty-a.y,tx-a.x);const tr=3.7-1.7*Math.min(1,a.v/430);
+ {const pd=26+a.v*.28;   // 前方有路灯、树之类的障碍：减速，往空的一侧绕开
+  if(blocked(a.x+ncos(a.ang)*pd,a.y+nsin(a.ang)*pd,13)){const bl=blocked(a.x+ncos(a.ang-.7)*pd,a.y+nsin(a.ang-.7)*pd,13),br=blocked(a.x+ncos(a.ang+.7)*pd,a.y+nsin(a.ang+.7)*pd,13);
+   des=a.ang+((!bl&&br)?-1:(!br&&bl)?1:(ms.sd||1))*.9;if(a.v>90)a.v=Math.max(90,a.v-420*dt)}}a.ang+=cl(angDiff(des,a.ang),-tr*dt,tr*dt);
+ const nx=a.x+ncos(a.ang)*a.v*dt,ny=a.y+nsin(a.ang)*a.v*dt;
+ if(a.rev>0){a.rev-=dt;a.v=0;const bx=a.x-ncos(a.ang)*80*dt,by=a.y-nsin(a.ang)*80*dt;if(!blocked(bx,by,13)){a.x=bx;a.y=by}a.ang+=cl(angDiff(des,a.ang),-tr*.7*dt,tr*.7*dt)}
+ else if(blocked(nx,ny,13)){a.v*=-.15;a.stk+=dt;a.ang+=cl(angDiff(des,a.ang),-tr*dt,tr*dt);
+  if(a.stk>.45){a.stk=0;a.rev=.8;a.v=0;a.nrev=(a.nrev||0)+1;ms.k='wide';ms.kt=1.8;ms.sd=-(ms.sd||1);if(a.nrev>=4&&a.i<P.length-2&&!P[a.i].jump&&!P[a.i+1].jump)a.i++}
+  if(a.nrev>6){a.nrev=0;const w=P[Math.min(a.i,P.length-1)];a.x=w.x;a.y=w.y;a.v=0}}
+ else{a.x=nx;a.y=ny;if(a.v<20)a.stk+=dt*.5;else{a.stk=Math.max(0,a.stk-dt);a.nrev=Math.max(0,(a.nrev||0)-dt*.3)}}
+ if(a.v<12&&r.st==='go'&&!(a.rev>0)){a.lt+=dt;if(a.lt>8){a.lt=0;const w=P[Math.min(a.i,P.length-1)];a.x=w.x;a.y=w.y;a.ang=Math.atan2(P[Math.min(a.i+1,P.length-1)].y-w.y,P[Math.min(a.i+1,P.length-1)].x-w.x)}}else a.lt=0;
+ a.spd=a.v;
+ if(a.i>=P.length-1&&Math.hypot(a.x-P[P.length-1].x,a.y-P[P.length-1].y)<110)r.aiDone=1}
+let splashFx=0;
+function raceTick(dt){
+ if(!race)return;const r=race,c=me.car,a=r.ai;
+ if(r.st==='done'){r.endT-=dt;a.v=Math.max(0,a.v-300*dt);a.spd=a.v;if(a.v>0&&!blocked(a.x+ncos(a.ang)*a.v*dt,a.y+nsin(a.ang)*a.v*dt,12)){a.x+=ncos(a.ang)*a.v*dt;a.y+=nsin(a.ang)*a.v*dt}if(r.endT<=0)raceClean();return}
+ if(me.hp<=0||inside){raceEnd('forfeit');return}
+ if(!c){r.out+=dt;if(r.out>5)raceEnd('forfeit');else if(!r.warned){r.warned=1;note('下车了？5 秒内回到车上，不然算弃权！',4)}}else{r.out=0;r.warned=0}
+ if(r.st==='count'){r.cd-=dt;if(c){c.v=0;c.drift=false;me.x=r.grid.x;me.y=r.grid.y;c.x=me.x;c.y=me.y;c.ang=c.va=r.grid.ang;me.dir=r.grid.ang;me.moving=false}
+  a.x=r.aiGrid.x;a.y=r.aiGrid.y;a.ang=r.grid.ang;a.v=0;a.spd=0;const n=Math.ceil(r.cd);if(n!==r.lastN&&n>0){r.lastN=n;sfx('hit')}
+  if(r.cd<=0){r.st='go';r.tm=0;note('出发！',1.5);sfx('hit');shake=.25}return}
+ r.tm+=dt;
+ if(!a.dead&&a.hp<=0){a.dead=1;explode(a);raceEnd('win');r.msg='亚历克斯的车被你撞爆了！';note('亚历克斯的车爆炸了！你赢了',5);return}
+  if(!a.air||true)aiStep(r,dt);
+ /* 玩家过检查点 */
+ const g0=r.B.gates[r.gi];if(g0&&c&&!c.air&&Math.hypot(me.x-g0.x,me.y-g0.y)<(r.gi===r.B.gates.length-1?115:105)){r.gi++;if(r.gi>=r.B.gates.length){raceEnd(r.aiDone?'lose':'win');return}else{note('检查点 '+r.gi+' / '+r.B.gates.length,1.2);sfx('hit')}}
+ if(r.aiDone){raceEnd('lose');return}
+ /* 玩家与亚历克斯相撞 */
+ if(c&&!c.air&&!a.air&&!inside){const dx=me.x-a.x,dy=me.y-a.y,d=Math.hypot(dx,dy)||1;if(d<36){const pu=(36-d)/2+1;me.x+=dx/d*pu;me.y+=dy/d*pu;a.x-=dx/d*pu;a.y-=dy/d*pu;
+   if(t>r.bump){r.bump=t+.5;const rv=Math.abs(c.v-a.v);c.v*=.86;a.v*=.9;if(rv>40||a.ramT>0){shake=Math.max(shake||0,.25);sfx('crash');smoke((me.x+a.x)/2,(me.y+a.y)/2);carDmg(Math.round(2+rv/60));if(a.ramT>0){note('亚历克斯撞了你一下！',2);a.ramT=0}
+     const cv=Math.hypot(ncos(c.va)*c.v-ncos(a.ang)*a.v,nsin(c.va)*c.v-nsin(a.ang)*a.v);a.hp-=Math.max(0,(cv-40)*.18)}}}}
+ if(r.tm>220)raceEnd('lose')}
+/* 地面荧光箭头：沿赛道在玩家前方铺一串，亮度像波浪一样往前跑 */
+function raceArrowPts(r){const B=r.B,P=B.poly,A=B.arc,n=P.length,out=[];if(n<2)return out;
+ let bi=r.pi||0,bd=1e9,bk=0;
+ const gs=B.gates,gN=gs[Math.min(r.gi,gs.length-1)],lo=r.gi>0?gs[Math.min(r.gi,gs.length)-1].i:0,hi=cl(gN?gN.i-1:n-2,lo,n-2);
+ bi=lo;
+ for(let i=lo;i<=hi;i++){const p0=P[i],p1=P[i+1],dx=p1.x-p0.x,dy=p1.y-p0.y,k=cl(((me.x-p0.x)*dx+(me.y-p0.y)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(me.x-(p0.x+dx*k),me.y-(p0.y+dy*k));if(d<bd){bd=d;bi=i;bk=k}}
+ r.pi=bi;r.offD=bd;r.offK=bk;const ap=A[bi]+(A[bi+1]-A[bi])*bk,STEP=72,AH=780;let j=bi;
+ for(let a=Math.ceil((ap+36)/STEP)*STEP;a<=Math.min(B.total,ap+AH);a+=STEP){
+  while(j<n-2&&A[j+1]<a)j++;
+  const p0=P[j],p1=P[j+1];if(p1.land)continue;            // 飞越河面的那一段不画
+  const k=(a-A[j])/((A[j+1]-A[j])||1);
+  out.push({x:p0.x+(p1.x-p0.x)*k,y:p0.y+(p1.y-p0.y)*k,ang:Math.atan2(p1.y-p0.y,p1.x-p0.x),d:a-ap,a})}
+ return out}
+function drawRaceArrows(r){if(r.st==='done'||!me)return;const pts=raceArrowPts(r);if(!pts.length)return;
+ g.save();g.shadowColor='#b6ff00';g.shadowBlur=14;
+ for(const q of pts){const wv=.5+.5*Math.sin(q.a*.035-t*7),al=Math.max(.15,(.4+.6*wv)*(1-.55*q.d/800));
+  g.save();g.translate(q.x,q.y);g.rotate(q.ang);g.globalAlpha=al;
+  g.beginPath();g.moveTo(-15,-13);g.lineTo(-5,-13);g.lineTo(11,0);g.lineTo(-5,13);g.lineTo(-15,13);g.lineTo(-1,0);g.closePath();
+  g.fillStyle='#c8ff2a';g.fill();g.lineWidth=1.6;g.strokeStyle='rgba(30,70,0,.6)';g.stroke();g.restore()}
+ g.restore()}
+function drawRaceWorld(){if(!race||inside)return;const r=race;
+ const B=r.B,L=B.gates.length;
+ if(r.st==='done')return;
+ for(let i=r.gi;i<L;i++){if(i!==r.gi&&i!==L-1)continue;const q=B.gates[i],last=i===L-1,pu=Math.sin(t*5)*.5+.5,dir=Math.atan2((B.poly[Math.min(q.i+1,B.poly.length-1)].y-B.poly[Math.max(0,q.i-1)].y),(B.poly[Math.min(q.i+1,B.poly.length-1)].x-B.poly[Math.max(0,q.i-1)].x));
+  g.save();g.translate(q.x,q.y);
+  if(last){g.rotate(dir+Math.PI/2);for(let k=0;k<14;k++)for(let m=0;m<2;m++)box(-70+k*10,-6+m*6,10,6,(k+m)%2?'#fff':'#16161a');g.globalAlpha=.3+.2*pu;g.strokeStyle='#ffd24f';g.lineWidth=3;g.strokeRect(-72,-8,144,20)}
+  else{const R0=105+pu*5;g.globalAlpha=.10+.07*pu;g.fillStyle='#c8ff2a';g.beginPath();g.arc(0,0,R0,0,7);g.fill();g.globalAlpha=.55+.35*pu;g.strokeStyle='#c8ff2a';g.lineWidth=4;g.setLineDash([14,10]);g.lineDashOffset=-t*30;g.beginPath();g.arc(0,0,R0,0,7);g.stroke();g.setLineDash([]);g.globalAlpha=1;text('检查点 '+(i+1),0,6,16,'#e9ffb0')}
+  g.restore()}
+ drawRaceArrows(r)}
+/* 屏幕指示：永远指着下一个检查点；偏离路线时拉一条虚线回到赛道 */
+function drawRaceCompass(r){if(r.st==='done'||!me||inside)return;const B=r.B,L=B.gates.length,q=B.gates[Math.min(r.gi,L-1)];if(!q)return;
+ const v=view(),px=(me.x-v.x)*v.z,py=(me.y-v.y)*v.z,gx=(q.x-v.x)*v.z,gy=(q.y-v.y)*v.z,dx=gx-px,dy=gy-py,dm=Math.hypot(me.x-q.x,me.y-q.y),a=Math.atan2(dy,dx);
+ const onScr=gx>40&&gx<W-40&&gy>90&&gy<H-40;
+ if(!onScr||dm>260){const R0=Math.min(120,Math.min(W,H)*.22),cx=px+Math.cos(a)*R0,cy=py+Math.sin(a)*R0;
+  g.save();g.translate(cx,cy);g.rotate(a);g.shadowColor='#b6ff00';g.shadowBlur=12;g.globalAlpha=.95;g.beginPath();g.moveTo(-14,-11);g.lineTo(2,-11);g.lineTo(18,0);g.lineTo(2,11);g.lineTo(-14,11);g.lineTo(-5,0);g.closePath();g.fillStyle='#c8ff2a';g.fill();g.lineWidth=2;g.strokeStyle='rgba(30,70,0,.8)';g.stroke();g.restore();
+  g.save();g.globalAlpha=.9;text((r.gi>=L-1?'终点 ':'检查点 '+(r.gi+1)+' · ')+Math.round(dm/6)+' 米',cx-Math.cos(a)*0+0,cy+(Math.sin(a)>0?-22:30),12,'#e9ffb0');g.restore()}
+ if(r.offD>170&&r.st==='go'){const P=B.poly[r.pi],P2=B.poly[r.pi+1];if(P&&P2){const k=r.offK||0,rx=(P.x+(P2.x-P.x)*k-v.x)*v.z,ry=(P.y+(P2.y-P.y)*k-v.y)*v.z;
+  g.save();g.strokeStyle='rgba(200,255,42,.8)';g.lineWidth=3;g.setLineDash([10,9]);g.lineDashOffset=-t*40;g.beginPath();g.moveTo(px,py);g.lineTo(rx,ry);g.stroke();g.setLineDash([]);g.restore();
+  g.save();g.globalAlpha=.9;box(W/2-70,H-58,140,24,'#14161c');text('偏离赛道，沿虚线回去',W/2,H-41,12,'#ffd24f');g.restore()}}}
+function drawRaceHUD(){if(!race)return;const r=race,d=DPR();g.setTransform(d,0,0,d,0,0);const L=r.B.gates.length;
+ const pm=progOf(r),pa=r.aiProg,diff=Math.round((pm-pa)/5);guard(()=>drawRaceCompass(r),'赛道指示');
+ g.save();g.globalAlpha=.82;box(W/2-150,8,300,56,'#14161c');g.globalAlpha=1;
+ text('🏁 '+r.R.name,W/2,26,14,'#ffd24f');
+ const ahead=r.st==='done'?(r.res==='win'):pm>=pa;
+ text(r.st==='count'?'准备…':('检查点 '+Math.min(r.gi,L)+' / '+L+'　·　'+Math.floor(r.tm)+' 秒'),W/2,44,12,'#e8ecf5');
+ if(r.st==='go'&&r.ai.hp!==undefined)text('亚历克斯车况 '+Math.max(0,Math.round(r.ai.hp/CARS.sport.hp*100))+'%',W/2,80,11,r.ai.hp<CARS.sport.hp*.3?'#ff8f7a':'#e8ecf5');
+  if(r.st==='go')text(ahead?'领先亚历克斯约 '+Math.abs(diff)+' 米':'落后亚历克斯约 '+Math.abs(diff)+' 米',W/2,59,12,ahead?'#7fe39a':'#ff8f7a');
+ if(r.st==='count'&&r.cd>0){const n=Math.ceil(r.cd);if(n<=3){g.font='900 120px system-ui';g.fillStyle='rgba(255,210,79,.92)';g.textAlign='center';g.fillText(String(n),W/2,H*.4)}}
+ if(r.st==='go'&&r.tm<1.2){g.font='900 90px system-ui';g.fillStyle='rgba(124,230,150,'+(1-r.tm/1.2)+')';g.textAlign='center';g.fillText('GO!',W/2,H*.4)}
+ if(r.st==='done'){g.globalAlpha=.9;box(W/2-170,H*.3,340,64,'#14161c');g.globalAlpha=1;text(r.res==='win'?'🏆 胜利':r.res==='lose'?'亚历克斯先到了':'弃权',W/2,H*.3+28,22,r.res==='win'?'#7fe39a':'#ff8f7a');text(r.msg,W/2,H*.3+51,12,'#e8ecf5')}
+ if(r.R.jump&&r.gi>=L-2&&r.st==='go'){text('前方有河边斜坡：时速 85 km/h 以上，笔直冲上去飞过去！',W/2,H-90,13,'#ffd24f')}
+ g.restore()}
+/* 每帧钩子 */
+const _upd=update;
+let _gc=coins,_gb=bank.bal||0,_gl=bank.loan||0,_gv=me&&me.bagV||0,_gp=loot||0;
+const fin=(x,o)=>(typeof x==='number'&&isFinite(x))?x:o;
+function nanGuard(){
+ if(typeof coins!=='number'||!isFinite(coins)){coins=fin(_gc,0);note('金币异常，已恢复',3)}else{coins=Math.max(0,Math.floor(coins));_gc=coins}
+ bank.bal=fin(bank.bal,_gb);_gb=bank.bal;bank.loan=fin(bank.loan,_gl);_gl=bank.loan;
+ if(me){me.bagV=fin(me.bagV,_gv);_gv=me.bagV}
+ loot=fin(loot,_gp);_gp=loot;
+ if(typeof gang==='object'&&gang)gang.debt=fin(gang.debt,0)}
+update=function(dt){_upd(dt);nanGuard();guard(()=>{partyTick(dt);racerCheck(dt);raceTick(dt);buskCheck(dt)},'新功能')};
+const _dw=drawWorld;
+drawWorld=function(){_dw();guard(()=>{drawRamps();drawStage();drawPoster();drawRaceWorld();drawFx();if(!inside){const pk=cars.find(c=>c.show);}},'新绘制')};
+const _draw=draw;
+draw=function(){_draw();guard(drawRaceHUD,'比赛界面')};
+/* 阻挡：舞台、亚历克斯的车 */
+const _blk=blocked;
+blocked=function(x,y,r){if(SV&&!inside&&x>STG.x-r&&x<STG.x+STG.w+r&&y>STG.y-r&&y<STG.y+STG.h+r)return true;return _blk(x,y,r)};
+/* 交互 */
+const _ctx=context;
+context=function(){const o=_ctx();if(inside||race)return o;
+ if(!me.riding){const rn=npcs.find(n=>n.id2==='racer'&&n.hp>0&&dist(n,me)<(me.car?100:56));
+  if(rn&&(!me.car||Math.abs(me.car.v)<90))o.push([me.car?'🏁 找亚历克斯比赛车':'找车手亚历克斯',()=>openRace()])}
+ if(!me.car){const dj=npcs.find(n=>n.role==='dj'&&n.hp>0&&dist(n,me)<78);if(dj)o.push(['和 DJ 聊天',()=>{note(DJL[djI++%DJL.length],6)}])}
+ return o};
+/* 地图标记 */
+const _dmap=drawMap;
+drawMap=function(){_dmap();guard(()=>{const cv=$('map');if(!cv)return;const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight,m=cv.getContext('2d');m.setTransform(d,0,0,d,0,0);
+ const sx=x=>(x-mv.x)*mv.z+w/2,sy=y=>(y-mv.y)*mv.z+h/2,lab=(s,x,y,sz,col)=>{m.font='700 '+sz+'px system-ui';m.textAlign='center';m.lineWidth=3;m.strokeStyle='#fff';m.strokeText(s,x,y);m.fillStyle=col;m.fillText(s,x,y)};
+ if(RC.home)lab('🏁 车手亚历克斯',sx(RC.home.x),sy(RC.home.y)-12,12,'#c2571a');
+ if(partyOn())lab('🎉 街头派对',sx(PX),sy(PY)-24,13,'#c2185b');else if(partySetup())lab('🎉 派对布置中',sx(PX),sy(PY)-24,12,'#8a6a8a');else lab('🎉 周五·周六 19:00 派对',sx(PX),sy(PY)-24,11,'#8a6a8a');
+ if(mv.z>.12)for(const r of RAMPS){m.fillStyle='#f2c230';m.strokeStyle='#222';m.lineWidth=1.5;m.beginPath();const x=sx(r.lx),y=sy(r.ly);m.moveTo(x+ncos(r.a)*7,y+nsin(r.a)*7);m.lineTo(x+ncos(r.a+2.4)*6,y+nsin(r.a+2.4)*6);m.lineTo(x+ncos(r.a-2.4)*6,y+nsin(r.a-2.4)*6);m.closePath();m.fill();m.stroke()}},'地图')};
+/* ---------------------------------------------------------------- 四、街头艺人（吉他手 · 手风琴手）：边走边演，每人 3 首曲子，给小费会换歌 */
+const BKT={
+ g:[{n:'西班牙小夜曲',S:8,sp:.3,acc:'arp',ml:2,ch:[[45,60,64,69],[43,59,62,67],[41,57,60,65],[40,56,59,64]],
+   mel:[[76,0,77,0,76,74,72,0],[74,0,71,0,74,0,76,0],[72,0,74,72,69,0,72,0],[71,0,68,71,76,0,0,0],[81,0,79,0,77,0,76,0],[79,0,76,0,74,0,71,0],[77,0,76,74,72,0,69,0],[68,71,76,0,0,0,0,0]]},
+  {n:'蒙马特的午后',S:8,sp:.23,acc:'pompe',ml:2,ch:[[45,57,60,64,69],[50,57,62,65,69],[40,56,59,62,64],[45,57,60,64,69]],
+   mel:[[81,0,79,76,72,0,76,0],[77,0,74,77,81,0,77,74],[76,0,74,71,68,0,71,74],[72,0,0,0,69,0,0,0],[76,0,79,81,0,79,76,0],[74,77,81,0,84,0,81,77],[80,0,76,74,71,0,74,76],[81,0,0,0,0,0,0,0]]},
+  {n:'塞纳河畔圆舞曲',S:6,sp:.27,acc:'wg',ml:2,ch:[[48,64,67,72],[43,62,67,71],[45,64,69,72],[41,65,69,72]],
+   mel:[[79,0,76,0,72,0],[74,0,71,0,74,0],[76,0,72,0,69,0],[77,0,0,0,72,0],[84,0,79,0,76,0],[83,0,79,0,74,0],[81,0,76,0,72,0],[77,0,76,0,72,0]]}],
+ a:[{n:'巴黎小圆舞曲',S:6,sp:.2,acc:'wa',ml:1.8,ch:[[38,57,62,65],[45,61,64,67],[38,57,62,65],[45,61,64,67]],
+   mel:[[77,0,81,0,77,0],[76,0,73,0,76,0],[74,0,77,0,81,0],[80,0,76,0,73,0],[86,0,84,0,81,0],[85,0,81,0,79,0],[77,0,81,0,84,0],[81,0,0,0,0,0]]},
+  {n:'探戈之夜',S:8,sp:.26,acc:'tg',ml:1.4,ch:[[38,57,62,65],[43,58,62,67],[45,61,64,67],[38,57,62,65]],
+   mel:[[74,0,0,77,76,0,74,0],[70,0,0,74,72,0,70,0],[73,0,0,76,74,0,73,0],[74,0,0,0,0,0,0,0],[81,0,0,84,83,0,81,0],[79,0,0,82,81,0,79,0],[76,0,0,79,77,0,76,0],[74,0,69,0,74,0,0,0]]},
+  {n:'集市波尔卡',S:4,sp:.18,acc:'pk',ml:1,ch:[[48,64,67,72],[43,62,67,71],[48,64,67,72],[43,62,67,71]],
+   mel:[[76,79,76,72],[74,77,74,71],[76,79,84,79],[77,74,71,74],[79,84,79,76],[83,79,74,79],[84,79,76,72],[71,74,77,0]]}]};
+const BKN={g:'吉他手',a:'手风琴手'},BKI={g:'🎸',a:'🪗'};
+const bkTune=k=>{const b=known.bk||(known.bk={g:0,a:0});return b[k]%3};
+function bkPluck(m,t0,v,d){const o=AC.createOscillator(),o2=AC.createOscillator(),lp=AC.createBiquadFilter(),gn=AC.createGain();o.type='sawtooth';o2.type='triangle';o.frequency.value=o2.frequency.value=hz(m);
+ lp.type='lowpass';lp.frequency.setValueAtTime(3200,t0);lp.frequency.exponentialRampToValueAtTime(520,t0+.45);gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(v*.5,t0+.004);gn.gain.exponentialRampToValueAtTime(.0001,t0+1.1);
+ o.connect(lp);o2.connect(lp);lp.connect(gn).connect(d);o.start(t0);o2.start(t0);o.stop(t0+1.15);o2.stop(t0+1.15)}
+function bkAcc(m,t0,len,v,d){const lp=AC.createBiquadFilter(),gn=AC.createGain();lp.type='lowpass';lp.frequency.value=2300;lp.Q.value=1.2;
+ gn.gain.setValueAtTime(0,t0);gn.gain.linearRampToValueAtTime(v,t0+.05);gn.gain.setValueAtTime(v,t0+len*.8);gn.gain.linearRampToValueAtTime(0,t0+len);lp.connect(gn).connect(d);
+ for(const [ty,dt2,k] of [['sawtooth',7,1],['sawtooth',-7,1],['square',0,.35]]){const o=AC.createOscillator();o.type=ty;o.frequency.value=hz(ty==='square'?m-12:m);o.detune.value=dt2;const g2=AC.createGain();g2.gain.value=k*.5;o.connect(g2).connect(lp);o.start(t0);o.stop(t0+len+.05)}}
+function bkSlot(n,a){const T=BKT[n.bk][bkTune(n.bk)],bar=Math.floor(a.step/T.S)%8,s=a.step%T.S,ch=T.ch[bar%4],t0=a.t,d=a.bus,sp=T.sp,ac=n.bk==='a';
+ const bass=(len,v)=>ac?bkAcc(ch[0],t0,len*sp,v,d):bkPluck(ch[0],t0,v,d),chord=(from,len,v)=>ch.slice(from).forEach((m,i)=>ac?bkAcc(m,t0,len*sp,v,d):bkPluck(m,t0+i*.012,v,d));
+ switch(T.acc){
+  case'arp':{const i=[0,1,2,3,2,3,2,1][s];bkPluck(ch[i],t0,i?.38:.55,d);break}
+  case'pompe':if(s===0||s===4)bass(2,.5);else if(s===2||s===6)chord(1,1,.26);break;
+  case'wg':if(s===0)bass(3,.5);else if(s===2||s===4)chord(1,1,.24);break;
+  case'wa':if(s===0)bass(1.8,.11);else if(s===2||s===4)chord(1,1.3,.07);break;
+  case'tg':if(s===0||s===4)bass(1.6,.11);else if(s===2||s===6)chord(1,.8,.08);break;
+  case'pk':if(s===0)bass(1.6,.11);else if(s===2)chord(1,.9,.08);break}
+ const m=T.mel[bar][s];if(m){if(ac)bkAcc(m,t0,T.ml*sp,.1,d);else bkPluck(m,t0,.6,d)}
+ a.t+=sp;a.step++}
+const BKA=new Map();
+/* 听得到的范围 = 屏幕半对角线（上限 700）：看不到的艺人就听不到 */
+function buskHR(){const v=view();return Math.max(280,Math.min(700,Math.hypot(W,H)/v.z/2))}
+function buskSched(){if(!AC||!SND_ON)return;const now=AC.currentTime;let prox=0;
+  for(const [n,a] of [...BKA])if(!npcs.includes(n)||n.hp<=0){try{a.bus.disconnect()}catch(e){}BKA.delete(n)}
+  /* 被通缉的嘻哈、赛车、街头派对、自己弹吉他时：艺人闭嘴，让别的音乐当主角 */
+  const HR=buskHR(),quiet=GTO||stars>0||bgmScn==='race'||bgmScn==='party';
+  for(const n of npcs){if(n.id2!=='busk'||n.hp<=0)continue;
+   let a=BKA.get(n);if(!a){const gn=AC.createGain();gn.gain.value=0;gn.connect(AC.destination);a={bus:gn,t:now+.1,step:0};BKA.set(n,a)}
+   const d=inside?9999:dist(n,me),vol=quiet?0:Math.pow(Math.max(0,1-d/HR),2);prox=Math.max(prox,vol);
+   a.bus.gain.setTargetAtTime((SET.bgm?SET.bv:0)*vol*1.1,now,.12);
+   if(vol>.008){if(a.t<now)a.t=now+.05;while(a.t<now+.7)bkSlot(n,a)}else{a.t=now+.05}}
+  /* 街头 BGM 让位：艺人稍微靠近就压到 6%，走远后慢慢恢复，避免两首歌混在一起 */
+  const w=Math.min(1,prox*3),tg=1-.94*w*w*(3-2*w),prev=buskSched.dk===undefined?1:buskSched.dk;buskSched.dk=tg;
+  if(BGMG&&!GTO)BGMG.gain.setTargetAtTime((SET.bgm?SET.bv:0)*tg,now,tg<prev?.25:.8)}
+setInterval(()=>{try{buskSched()}catch(e){}},200);
+/* 行为：在街上慢慢逛，走到哪演到哪，偶尔停下来多演一会儿 */
+function buskWalk(n,dt){
+ if(n.rest>0){n.rest-=dt;n.dir=null;return}
+ if(!n.pts||!n.pts.length){const ok=(p,i)=>ADJ[i].length&&!blocked(p[0],p[1],14);
+  let c=NODES.filter((p,i)=>{const d=Math.hypot(p[0]-n.x,p[1]-n.y),dm=Math.hypot(p[0]-me.x,p[1]-me.y);return d>150&&dm>250&&dm<900&&ok(p,i)});
+  if(!c.length)c=NODES.filter((p,i)=>{const d=Math.hypot(p[0]-n.x,p[1]-n.y);return d>450&&d<1400&&ok(p,i)});
+  const tg=c.length?pick(c):null;if(!tg){n.rest=4;return}
+  n.pts=route(nodeNear(n.x,n.y),nodeNear(tg[0],tg[1])).map(i=>({x:NODES[i][0]+rnd(-14,14),y:NODES[i][1]+rnd(-14,14)}));if(!n.pts.length){n.rest=4;return}n.stk=0}
+ const p=n.pts[0];if(Math.hypot(n.x-p.x,n.y-p.y)<18){n.pts.shift();if(!n.pts.length){n.rest=rnd(14,32);n.dir=null}return}
+ n.dir=0;if(walkTo(n,p.x,p.y,n.spd,dt))n.stk=0;else if((n.stk=(n.stk||0)+dt)>4){n.pts=null;n.rest=2}}
+const _thk2=think;
+think=function(n,dt){
+ if(n.id2==='busk'&&!n.angry&&!(n.fleeT>0)&&!(n.freeze>0)&&!(n.phone>0)&&!(n.fight>0)){n.cool-=dt;n.wt-=dt;n.act=null;if(n.bark>0)n.bark-=dt;guard(()=>buskWalk(n,dt),'街头艺人');return}
+ return _thk2(n,dt)};
+function buskSpot(lo,hi){const c=NODES.filter((p,i)=>{const d=Math.hypot(p[0]-me.x,p[1]-me.y);return d>lo&&d<hi&&ADJ[i].length&&!blocked(p[0],p[1],14)});return c.length?pick(c):null}
+function buskCheck(dt){if((buskCheck.t=(buskCheck.t||0)-dt)>0)return;buskCheck.t=2;if(inside)return;
+  for(const k of ['g','a']){const n=npcs.find(o=>o.id2==='busk'&&o.bk===k&&o.hp>0);
+   if(n){if(dist(n,me)>1400&&!(n.fight>0)&&!(n.fleeT>0)){const p=buskSpot(260,650)||buskSpot(260,1100);if(p){const q=freeSpot(p[0],p[1]);n.x=n.hx=q[0];n.y=n.hy=q[1];n.pts=null;n.rest=rnd(2,6);n.dir=null}}continue}
+   const p=buskSpot(260,650)||buskSpot(260,1100)||buskSpot(200,1500);if(!p)continue;
+   const q=freeSpot(p[0],p[1]),o=spawn('civ',q[0],q[1]);o.id2='busk';o.bk=k;o.look=k==='g'?16:12;o.spd=40;o.hx=q[0];o.hy=q[1];o.ph=rnd(0,6);o.rest=rnd(2,6)}}
+/* 画乐器 + 音符 */
+const _dnp2=drawNpc;
+drawNpc=function(n){_dnp2(n);if(!n||n.hp<=0||n.inb>0||n.id2!=='busk'||SIL)return;
+ const x=n.x,y=n.y,mv=n.dir!==null&&n.dir!==undefined,sw=Math.sin(t*4);
+ g.save();g.translate(x,y);
+ if(n.bk==='g'){g.fillStyle='#a8602e';g.beginPath();g.ellipse(5,5,7.4,5.4,-.5,0,7);g.fill();g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(3.8,3.8,3.6,2,-.5,0,7);g.fill();dot(6,6.5,1.5,'#3a2210');g.strokeStyle='#6b4a2f';g.lineWidth=1.8;g.beginPath();g.moveTo(3,1.5);g.lineTo(-12,-8);g.stroke();dot(-12.4,-8.4,1.5,'#3a2210')}
+ else{const w=9+sw*3.2;g.fillStyle='#b32020';g.fillRect(-w/2-1,1,w+2,10);g.fillStyle='#f2efe6';for(let i=0;i<4;i++)g.fillRect(-w/2+i*(w/4)+.6,1.8,.9,8.4);g.fillStyle='#222';g.fillRect(-w/2-3,.5,3,11);g.fillRect(w/2+1,.5,3,11)}
+ g.restore();
+ const d=dist(n,me);if(d<buskHR()){const k=(t*1.4+n.ph)%2;text('♪',x+10+Math.sin(t*2)*4,y-30-k*10,12,'rgba(80,60,40,'+(1-k/2)+')');text('♫',x-12-Math.sin(t*1.7)*4,y-32-((k+1)%2)*10,11,'rgba(80,60,40,'+(1-((k+1)%2)/2)+')')}
+};
+/* 小费 → 换歌 */
+const _ctx3=context;
+context=function(){const o=_ctx3();if(inside||race||me.car)return o;
+ const b=npcs.find(n=>n.id2==='busk'&&n.hp>0&&dist(n,me)<76);
+ if(b){const k=b.bk,nm=BKT[k][bkTune(k)].n;
+  o.push([BKI[k]+' 给'+BKN[k]+'小费 10 金币（换一首）',()=>{if(coins<10){note('金币不够');return}
+   coins-=10;const B=known.bk||(known.bk={g:0,a:0});B[k]=(B[k]+1)%3;const a=BKA.get(b);if(a&&AC){a.step=0;a.t=AC.currentTime+.2}
+   b.say=pick(['谢谢！这首送你～','来，换个调子！','Merci, monsieur！','好耳朵！']);b.bark=2.8;note('♪ 换了一首：《'+BKT[k][B[k]].n+'》',4);save()}]);
+  if(buskCheck.nt===undefined||t>buskCheck.nt){buskCheck.nt=t+25;note(BKI[k]+' '+BKN[k]+'正在演奏《'+nm+'》，给点小费他会换一首',4)}}
+ return o};
+window.__nx={BKT,BKA,buskSched,RAMPS,ROUTES,buildRoute,get race(){return race},openRace,raceStart,partyOn,RC,pickRoute,raceArrowPts};
+})();
 
 </script>
 
