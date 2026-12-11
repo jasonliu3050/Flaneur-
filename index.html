@@ -1221,6 +1221,7 @@ function binTick(dt){
   for(const P of pushers)for(const b of live){const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||.01,need=BIN_R+P.r;if(d<need){const o=need-d,nx=me.x+dx/d*o,ny=me.y+dy/d*o;if(!blockedB(nx,ny,me.car?15:11)){me.x=nx;me.y=ny}}}
   k=Math.max(3,moved.size)}
  else k=moved.size;
+ if(!direct.size)k=0;   // 只算玩家亲手推到的桶；远处两个桶互相挤着不该拖慢玩家和车
  if(me.car){const c=me.car;if(k>0){const cap=250/(1+.85*k),av=Math.abs(c.v);if(av>cap)c.v=Math.sign(c.v)*Math.max(cap,av*(1-dt*6));if(stuck)c.v*=.8;
    for(const b of direct){if(b.hitT<=t&&av>70){b.hitT=t+.35;binHurt(b,av/85);if(bins.includes(b)){const a=Math.atan2(b.y-me.y,b.x-me.x);b.vx+=Math.cos(a)*av*.5;b.vy+=Math.sin(a)*av*.5}if(av>140&&!(me.binCd>t)){me.binCd=t+.5;carDmg((av-110)*.025);shake=Math.max(shake,.12)}}}}
   binDrag=1}
@@ -1677,7 +1678,7 @@ function openPlace(hs){const n=hs.bk||hs.name,o=OWNERS[n],price=FOR_SALE[n];let 
  $('panel').querySelector('[data-back]').onclick=()=>openMap(true)}
 function rob(name){lunaSaw('rob');const o=OWNERS[name],gain=40+Math.floor(Math.random()*80);robbed[name]=day;friend[name]=0;delete quests[name];coins+=gain;if(name==='黑市'){repAdd(0,-30);npcs.forEach(n=>{if(n.k==='thug')n.angry=true})}else repAdd(-10,8);
  me.enterSeen=true;icT=3;stars=Math.max(stars,2);calm=0;note('你抢走了 '+gain+' 金币！'+o.who+'报警了',4);
- for(let i=0;i<2;i++){const c2=spawn('cop',inside.x+inside.w/2-30+i*60,inside.y+inside.h+60);[c2.hx,c2.hy]=PSTN}save()}
+ if(window.copDispatch)window.copDispatch();save()}
 let hs=null;
 const BANK=()=>houses.find(h=>h.name==='银行');let bags=[],bkp=[],bankDoor=0,bankBroken=-1,wbags=[];
 const BKW=(()=>{const w=[],C='#4a4d55',VC='#30343b',H=(x1,x2,y,gs=[],c=C)=>{let a=x1;for(const[g1,g2]of gs){w.push({x:a,y:y-5,w:g1-a,h:10,c});a=g2}w.push({x:a,y:y-5,w:x2-a,h:10,c})},V=(x,y1,y2,gs=[],c=C)=>{let a=y1;for(const[g1,g2]of gs){w.push({x:x-5,y:a,w:10,h:g1-a,c});a=g2}w.push({x:x-5,y:a,w:10,h:y2-a,c})};
@@ -2679,11 +2680,11 @@ function icWalk(c,tx,ty,v){const sv=hf;hf=c.fl||0;
   if(c.stk2>90){c.stk2=0;const d0=Math.hypot(tx-c.x,ty-c.y);for(let d=14;d<120;d+=14)for(let b=0;b<6.28;b+=.6){const x=c.x+Math.cos(b)*d,y=c.y+Math.sin(b)*d;if(!blocked(x,y,14)&&Math.hypot(tx-x,ty-y)<d0&&ilos(c,{x,y})){c.x=x;c.y=y;d=999;break}}}}else c.stk2=0;hf=sv}
 function icUpdate(dt){
  if(me.thugN>0&&inside){me.thugT-=dt;if(me.thugT<=0){const src=me.thugSrc||[];for(let i=0;i<src.length;i++)ic.push({x:doorSpot()[0]+i*26,y:doorSpot()[1],fl:0,hp:3,cool:1,r:12,thug:1,src:src[i],role:['rusher','shooter','flanker'][i%3]});me.thugN=0;note('帮派的人追进来了！',3)}}
- const bankIn=inside&&inside.name==='银行'&&!vault;if(bankIn&&stars>=3)me.enterSeen=true;const cops=stars&&me.enterSeen;if(!cops)ic=ic.filter(c=>c.thug);
+ const bankIn=inside&&inside.name==='银行'&&!vault;if(bankIn&&stars>=3)me.enterSeen=true;const cops=stars&&me.enterSeen;if(!cops){const g=ic.filter(c=>!c.thug&&!c.devil&&c.src);ic=ic.filter(c=>c.thug);if(g.length&&window.copBack)window.copBack(g,null)}
  if(!cops&&!ic.length)return;
  if(cops){
  if(icT<=0&&((inside&&inside.home&&!ic.some(c=>!c.thug))||(bankIn&&stars>=3&&ic.filter(c=>!c.thug).length<Math.min(3,stars-2)*5-4))){icT=4+Math.random()*2;stars=Math.max(stars,2);note('更多警察正在赶来！',3)}
- if(icT>0){icT-=dt;if(icT<=0){const k=stars>=3?5:Math.min(3,1+(stars>>1));for(let i=0;i<k;i++)ic.push({x:doorSpot()[0]+i*26,y:doorSpot()[1],fl:0,hp:4,cool:1,r:12,role:['rusher','shooter','flanker'][i%3]});note('警察冲进来了！',3)}}}
+ if(icT>0){icT-=dt;if(icT<=0)window.copPull()}}
  for(const c of ic){if(!inside)break;c.cool-=dt;const v=(95+stars*8)*dt,two=inside.home&&inside.floors===2;
   if(two&&(c.fl||0)!==hf){{const P=inside.pl;if(dist(c,{x:P.st[0],y:P.st[1]})<26){c.fl=hf;c.x=P.stOut[0];c.y=P.stOut[1];c.path=null}else icWalk(c,P.st[0],P.st[1],v)}}
   else{const T=armyTarget(c),d=dist(c,T),a=Math.atan2(T.y-c.y,T.x-c.x);c.role=c.role||'rusher';
@@ -6971,6 +6972,87 @@ context=function(){const o=_ctx3();if(inside||race||me.car)return o;
   if(buskCheck.nt===undefined||t>buskCheck.nt){buskCheck.nt=t+25;note(BKI[k]+' '+BKN[k]+'正在演奏《'+nm+'》，小费 10 换一首，50 请他跟着你演奏',4)}}
  return o};
 window.__nx={BKT,BKA,buskSched,RAMPS,ROUTES,buildRoute,get race(){return race},openRace,raceStart,partyOn,RC,pickRoute,raceArrowPts};
+})();
+
+/* ===== 警察巡逻路线：在原本随便走的警察之外，再加几条固定巡逻线（两人一组），东巴黎补警力 ===== */
+(function(){
+ const PAT_AREAS=[
+  ['西区北环',[[500,500],[1500,500],[1500,1300],[500,1300]]],
+  ['西区南环',[[1100,1700],[2600,1700],[2600,2800],[1100,2800]]],
+  ['东区西北',[[3300,400],[4600,400],[4600,1400],[3300,1400]]],
+  ['东区西南',[[3300,1800],[4600,1800],[4600,2900],[3300,2900]]],
+  ['东区东北',[[5000,400],[6700,400],[6700,1500],[5000,1500]]],
+  ['东区东南',[[5000,1900],[6900,1900],[6900,2900],[5000,2900]]]];
+ const near=(x,y)=>{let b=-1,bd=1e9;NODES.forEach((p,i)=>{if(!ADJ[i].length)return;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;b=i}});return b};
+ let ROUTES=null;
+ function build(){ROUTES=[];for(const [name,pts] of PAT_AREAS){const an=[...new Set(pts.map(([x,y])=>near(x,y)))];if(an.length<2)continue;const wp=[],stops=new Set();let ok=true;
+   for(let i=0;i<an.length;i++){const r=route(an[i],an[(i+1)%an.length]);if(!r.length){ok=false;break}for(const j of (wp.length?r.slice(1):r))wp.push({x:NODES[j][0],y:NODES[j][1]});stops.add(wp.length-1)}
+   if(ok&&wp.length>=3)ROUTES.push({name,wp,stops})}}
+ function addPatrol(ri,start){const R=ROUTES[ri],i0=start??(Math.random()*R.wp.length|0),w=R.wp[i0];
+  for(const k of [0,1]){let x=w.x+(k?22:-22),y=w.y+14;if(blocked(x,y,12)){x=w.x;y=w.y}const n=spawn('cop',x,y);n.pat=ri+1;n.pi=i0;n.pside=k?1:-1;n.hx=x;n.hy=y}}
+ function addPolice(){if(!ROUTES)build();for(let i=0;i<ROUTES.length;i++)addPatrol(i);
+  const cn=NODES.filter((p,j)=>ADJ[j].length&&p[0]>=3000);for(let i=0;i<8&&cn.length;i++){const p=cn[(i*9+4)%cn.length];spawn('cop',p[0]-30,p[1]+30)}}
+ window.patrolRoutes=()=>ROUTES;
+ function patrolStep(n,dt){const R=ROUTES&&ROUTES[n.pat-1];if(!R)return false;
+  if(npcs.some(o=>o.k==='thug'&&Math.abs(o.x-n.x)<260&&Math.abs(o.y-n.y)<260&&dist(o,n)<260))return false;   // 看到黑帮就交给原本的逻辑
+  let w=R.wp[n.pi%R.wp.length];
+  if(n.presync){n.presync=0;let b=0,bd=1e9;R.wp.forEach((q,i)=>{const d=dist(n,q);if(d<bd){bd=d;b=i}});n.pi=b;w=R.wp[b]}
+  if(n.pwait>0){n.pwait-=dt;n.dir=null;return true}
+  const off=n.pside*14,tx=w.x+off,ty=w.y+off*.5;
+  if(Math.hypot(n.x-tx,n.y-ty)<20){if(R.stops.has(n.pi%R.wp.length))n.pwait=2+Math.random()*3;n.pi=(n.pi+1)%R.wp.length;n.pst=0;return true}
+  const ox=n.x,oy=n.y;steer(n,tx,ty,n.spd*.5,dt);n.dir=Math.atan2(n.y-oy,n.x-ox);
+  n.pst=(Math.hypot(n.x-ox,n.y-oy)<n.spd*.5*dt*.2)?(n.pst||0)+dt:0;
+  if(n.pst>3){n.pst=0;n.pi=(n.pi+1)%R.wp.length;if((n.pstk=(n.pstk||0)+1)>=3){n.pstk=0;n.x=w.x;n.y=w.y;if(blocked(n.x,n.y,12)&&typeof nudgeOut==='function')nudgeOut(n,12)}}
+  return true}
+ const _th=think;think=function(n,dt){if(n.k==='cop'&&n.pat){if(!stars&&!n.gxGo&&!n.extra&&patrolStep(n,dt))return;n.presync=1}return _th(n,dt)};
+ const _pp=populate;populate=function(){_pp.apply(this,arguments);try{addPolice()}catch(e){}};
+ let pt=20;const _u=update;update=function(dt){_u(dt);if(inside||stars||!ROUTES||(pt-=dt)>0)return;pt=30;
+  for(let i=0;i<ROUTES.length;i++){if(npcs.filter(n=>n.pat===i+1).length>=2)continue;const R=ROUTES[i];const c=R.wp.map((w,j)=>[j,dist(w,me)]).filter(a=>a[1]>650);if(!c.length)continue;
+   for(const n of npcs.filter(n=>n.pat===i+1))npcs.splice(npcs.indexOf(n),1);addPatrol(i,c[Math.random()*c.length|0][0])}};
+ try{addPolice()}catch(e){}
+})();
+
+/* ===== 警察追捕的连续性 + 出警需要时间 =====
+   1) 追进屋里的就是外面追你的那几个警察；你跑出屋，屋里的警察也原班人马追出来（血量保留）
+   2) 抢劫、报警不再凭空冒出警察：要等真的有警察走到门口才会冲进来；附近没人就从远处派人，要走一阵子 */
+(function(){
+ let CP={},snap=null,lastDoor=null;
+ const door=()=>inside?[inside.x+inside.w/2,inside.y+inside.h+30]:(lastDoor||[me.x,me.y]);
+ const okCop=n=>n.k==='cop'&&n.hp>0&&!n.tank&&!(n.inb>0);
+ const dd=(n,D)=>Math.hypot(n.x-D[0],n.y-D[1]);
+ function dispatch(cnt){const D=door(),sp=NODES.filter((p,i)=>ADJ[i].length&&Math.hypot(p[0]-D[0],p[1]-D[1])>800&&Math.hypot(p[0]-D[0],p[1]-D[1])<1800&&!blocked(p[0],p[1],12));if(!sp.length)return;
+  const p=sp[Math.random()*sp.length|0];
+  for(let i=0;i<cnt;i++){const c=spawn('cop',p[0]+(i?30:-30),p[1]+20);c.extra=1;[c.hx,c.hy]=PSTN;c.id=copId++}
+  hunt={x:D[0],y:D[1],t};note('有警察接到报警，正在赶来……',3)}
+ window.copDispatch=function(){const D=door();if(!npcs.some(n=>okCop(n)&&dd(n,D)<1500))dispatch(2)};
+ /* 警察冲进屋：只从“已经走到门口”的真警察里挑，离门最近的先进；没人到就继续等 */
+ window.copPull=function(){
+  if(!inside)return;
+  const D=door(),fresh=stars>=3?5:Math.min(3,1+(stars>>1)),k=CP.need>0?CP.need:fresh,inN=ic.filter(c=>!c.thug&&!c.devil).length;
+  const near=npcs.filter(n=>okCop(n)&&dd(n,D)<170).sort((a,b)=>dd(a,D)-dd(b,D));
+  if(!near.length){
+   CP.w=(CP.w||0)+1;
+   if(CP.dispAt===undefined)CP.dispAt=t+3+Math.random()*5;
+   if(t>=CP.dispAt&&t>(CP.dn||0)&&!npcs.some(n=>okCop(n)&&dd(n,D)<1800)){CP.dn=t+25;dispatch(2)}
+   if(CP.w>75){CP.w=0;CP.need=0;if(!inN){for(let i=0;i<k;i++)ic.push({x:doorSpot()[0]+i*26,y:doorSpot()[1],fl:0,hp:4,cool:1,r:12,role:['rusher','shooter','flanker'][i%3]});note('警察冲进来了！',3)}return}
+   CP.need=k;icT=1;return}
+  const take=near.slice(0,k);
+  take.forEach((n,i)=>{npcs.splice(npcs.indexOf(n),1);ic.push({x:doorSpot()[0]+i*26,y:doorSpot()[1],fl:0,hp:Math.max(1,Math.round(n.hp/(n.max||6)*4)),cool:1,r:12,src:n,role:['rusher','shooter','flanker'][(inN+i)%3]})});
+  note('警察冲进来了！',3);CP.w=0;CP.need=k-take.length;if(CP.need>0)icT=2.5};
+ /* 把屋里的警察放回外面：原来那几个人，血量按比例带回去；没有原身的（增援）新建一个，最多 6 个 */
+ window.copBack=function(list,pos){
+  const base=pos||(inside?door():[me.x,me.y+34]);let k=0,fresh=0;
+  for(const c of list){let n=c.src;
+   if(n){if(npcs.includes(n))continue;n.hp=Math.max(1,Math.round(c.hp/4*(n.max||6)));npcs.push(n)}
+   else{if(fresh>=6)continue;fresh++;n=spawn('cop',base[0],base[1]);n.hp=Math.max(1,Math.round(c.hp/4*n.max));n.extra=1;[n.hx,n.hy]=PSTN;n.id=copId++}
+   n.x=base[0]+(k%3-1)*30;n.y=base[1]+(k/3|0)*26;if(blocked(n.x,n.y,12)&&typeof nudgeOut==='function')nudgeOut(n,12);
+   n.inb=0;n.vis=false;n.srch=0;n.sp=null;n.cool=1;n.lk=(stars>0&&!inside)?{x:me.x,y:me.y,t,vx:0,vy:0}:null;k++}
+  if(k&&stars>0&&!inside)hunt={x:me.x,y:me.y,t}};
+ const _en9=enter;enter=function(h){CP={};snap=null;lastDoor=[h.x+h.w/2,h.y+h.h+28];return _en9.apply(this,arguments)};
+ const _lv9=leave;leave=function(){if(!inside)return _lv9.apply(this,arguments);
+  const g=ic.filter(c=>!c.thug&&!c.devil);lastDoor=door();snap=null;CP={};const r=_lv9.apply(this,arguments);if(g.length)window.copBack(g,null);return r};
+ /* 兜底：不是走出去的（比如倒在屋里）也要把屋里的警察放回外面，不能凭空消失 */
+ const _u9=update;update=function(dt){_u9(dt);try{if(inside)snap=ic.filter(c=>!c.thug&&!c.devil&&c.src);else if(snap){const g=snap.filter(c=>!npcs.includes(c.src));snap=null;if(g.length)window.copBack(g,lastDoor)}}catch(e){}};
 })();
 </script>
 
