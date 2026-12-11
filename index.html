@@ -1657,7 +1657,7 @@ const paperSpot=()=>({x:(inside.rw||RW())/2-72,y:(inside.rh||RH())-46});
 function pickPaper(){if(!count('paper')){const i=bag.findIndex(s=>!s);if(i<0)return note('背包满了，先腾一格');bag[i]={id:'paper',q:1}}
  if(!quick.includes('paper')){const k=quick.findIndex(x=>!x);if(k>=0)quick[k]='paper'}
  biz.paper=0;save();note(quick.includes('paper')?'小报放进了工具栏，选中它再按工具键就能看':'小报放进了背包，拖到工具栏就能看',5)}
-function drawPaper(){if(!biz.paper||!atHome())return;const {x,y}=paperSpot();g.save();g.translate(x,y);g.rotate(-.18);box(-15,-10,30,21,'#f4efe0');box(-15,-10,30,2,'#e4dcc6');box(-15,0,30,1,'#d8cfb6');g.restore();text('📰 今天的小报',x,y-18,10)}
+function drawPaper(){if(!biz.paper||!atHome())return;const {x,y}=paperSpot();g.save();g.translate(x,y);g.rotate(-.18);box(-15,-10,30,21,'#f4efe0');box(-15,-10,30,2,'#e4dcc6');g.restore()}
 function openNews(){const own=Object.keys(biz.own),L=biz.last&&biz.last.day===day?biz.last:null,who=n=>OWNERS[n].who,li=a=>a.map(x=>'<div class="row"><span>'+x+'</span></div>').join('');
  const money=!own.length?['还没有店铺。和老板们多聊聊，有人手头紧时会找你。']:L?['昨天收租 <b>'+L.sum+'</b> 金币，已存进银行'].concat(L.bad.length?['因闹鼠减租：'+L.bad.map(bizName).join('、')]:[]):['今天还没有租金进账'];
  const stock=[];for(const n of own){const ids=(SUPPLY[n.split('@')[0]]||[]);if(biz.rat[n])stock.push('🐭 '+bizName(n)+'在闹老鼠'+(biz.cat[n]?'，猫正在抓':'，去赶走，或把猫带来看店'));
@@ -1667,7 +1667,7 @@ function openNews(){const own=Object.keys(biz.own),L=biz.last&&biz.last.day===da
  for(const n in quests)if(OWNERS[n]&&ready(n))see.push(who(n)+'的委托可以交了');
  const sec=(h,a,none)=>'<p style="margin-top:10px"><b>'+h+'</b></p>'+li(a.length?a:[none]);
  openPanel('巴黎小报','<p>'+dateText()+'</p>'+sec('💰 租金',money,'')+sec('📦 店铺',stock,'各家店今天都安好')+sec('💬 谁想见你',see.slice(0,6),'今天没人找你，出去逛逛吧'))}
-{const _u=update;update=function(dt){_u(dt);if(!paused&&mins>=420&&biz.news!==day){biz.news=day;biz.paper=1;if(atHome())note('一份小报从门缝塞了进来',4)}}}
+{const _u=update;update=function(dt){_u(dt);if(!paused&&mins>=420&&biz.news!==day){biz.news=day;biz.paper=1}}}
 function bizManage(n){const w=OWNERS[n].who,c=biz.cat[n];let h='<p>这间店是你的了，基础日租 '+BIZ[n].rent+' 金币。</p>';
  for(const id of SUPPLY[n.split('@')[0]]||[])h+='<div class="row"><span>供货：'+ITEMS[id].n+'<br><small>下次租金 +'+Math.round(CROPS[id].sell*1.5)+'（背包 '+count(id)+'）</small></span>'+(biz.sup[n]?'<b>今天已供货</b>':'<button data-sup="'+id+'">交给'+w+'</button>')+'</div>';
  if(biz.rat[n])h+='<div class="row"><span>🐭 店里闹老鼠<br><small>租金减半</small></span><button data-shoo>自己赶走</button></div>';
@@ -7847,4 +7847,39 @@ function indoorBoom(x,y,r,nd){sfx('boom');shake=Math.max(shake||0,.5);for(let i=
  for(const f of ifires){if(f.room!==inside||(inside.home&&f.fl!==hf))continue;
   if(!inside.home)for(const e of [...SHOPIN]){if(e.h!==inside||!mfOk(e)||Math.hypot(e.px-f.x,e.py-f.y)>=f.r+10)continue;e.fa=(e.fa||0)+dt*.9;if(e.fa>=1){e.fa-=1;custHit(e,1)}}
   if(window.villaBurn)window.villaBurn(f,dt)}}}
+
+/* ===== 消防栓：街边的红色消防栓，拿撬井钩撬开会喷出大水柱 ===== */
+let HYDS=null;const HYO={},HYP=[];let hyT=0,hySnd=0,hyNote=0;
+function hydList(){if(HYDS)return HYDS;const _in=inside;inside=null;try{return HYDS=hydGen()}finally{inside=_in}}
+function hydGen(){const out=[];let sd=777;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let e=0;e<EDGES.length&&out.length<60;e++){const [i,j]=EDGES[e],A=NODES[i],B=NODES[j];if(!A||!B)continue;const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<420)continue;
+  for(const f of [.3,.7]){if(R()<.35)continue;const nx=-dy/L,ny=dx/L,sg=R()<.5?1:-1;let ok=null;
+   for(const s2 of [sg,-sg])for(const off of [104,116,128]){const x=Math.round(A[0]+dx*f+nx*off*s2),y=Math.round(A[1]+dy*f+ny*off*s2);
+    if(x>80&&y>80&&x<WW-80&&y<WH-80&&!onRoad(x,y)&&!blocked(x,y,12)&&!out.some(h=>Math.hypot(h[0]-x,h[1]-y)<380)&&!manholes().some(m=>Math.hypot(m[0]-x,m[1]-y)<80)){ok=[x,y];break}}
+   if(ok)out.push(ok)}}
+ return out}
+function hydNear(x,y,r){const L=hydList();let b=-1,bd=r;L.forEach((h,i)=>{const d=Math.hypot(h[0]-x,h[1]-y);if(d<bd){bd=d;b=i}});return b}
+function drawHydrants(){if(inside||(typeof UG!=='undefined'&&UG.on))return;const L=hydList();
+ L.forEach(([x,y],i)=>{if(Math.abs(x-me.x)>1000||Math.abs(y-me.y)>800)return;
+  if(HYO[i]>0){g.save();g.globalAlpha=.55;g.fillStyle='#6fa8c8';g.beginPath();g.ellipse(x,y+8,Math.min(95,30+(30-HYO[i])*4.5),Math.min(46,16+(30-HYO[i])*2.2),0,0,7);g.fill();g.restore()}
+  dot(x,y+9,9,'rgba(0,0,0,.18)');box(x-7,y-4,14,13,'#c62828');box(x-9,y+6,18,4,'#8e1b1b');box(x-9,y-8,18,5,'#e53935');dot(x,y-10,7,'#e53935');box(x-3,y-18,6,4,'#8e1b1b');
+  box(x-12,y-3,5,5,'#b71c1c');box(x+7,y-3,5,5,'#b71c1c');box(x-12,y-2,2,3,'#ffd54f');box(x+10,y-2,2,3,'#ffd54f');box(x-5,y-2,10,2,'#ef5350')});
+ for(const p of HYP){g.globalAlpha=Math.min(.85,p.l*1.6);dot(p.x,p.y-p.z,p.r,p.z>6?'#d9f1ff':'#8cc9ee')}g.globalAlpha=1}
+function hydTick(dt){if(paused||inside||(typeof UG!=='undefined'&&UG.on)){return}
+ const L=hydList();let any=false;
+ for(const k in HYO){const i=+k;if(!(HYO[i]>0))continue;const [x,y]=L[i];
+  if(Math.hypot(x-me.x,y-me.y)>1400){HYO[i]=0;continue}
+  HYO[i]-=dt;if(HYO[i]<=0){HYO[i]=0;if(Math.hypot(x-me.x,y-me.y)<500)note('水柱渐渐小了，消防栓不喷了。',2);continue}any=true;
+  const n=Math.max(1,Math.round(dt*90));for(let q=0;q<n;q++){const a=Math.random()*6.283,sp=Math.random()<.45?Math.random()*30:25+Math.random()*95;HYP.push({x:x+(Math.random()-.5)*6,y,z:6,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.6,vz:210+Math.random()*190,l:1.1,r:1.5+Math.random()*2.2})}
+  for(const m of npcs){if(m.hp<=0||m.inside)continue;const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy);if(d<75&&d>0){const nx=m.x+dx/d*90*dt,ny=m.y+dy/d*90*dt;if(!blocked(nx,ny,10)){m.x=nx;m.y=ny}}}
+  if(!me.car&&!me.riding){const dx=me.x-x,dy=me.y-y,d=Math.hypot(dx,dy);if(d<60&&d>0){const nx=me.x+dx/d*70*dt,ny=me.y+dy/d*70*dt;if(!blocked(nx,ny,12)){me.x=nx;me.y=ny}if(t-hyNote>6){hyNote=t;note('水柱冲得你站不稳！',2)}}}
+  if(AC&&SND_ON&&typeof noise==='function'&&t-hySnd>.45&&Math.hypot(x-me.x,y-me.y)<600){hySnd=t;noise(AC.currentTime,.5,.22,3500,1800)}}
+ for(let i=HYP.length-1;i>=0;i--){const p=HYP[i];p.l-=dt;p.vz-=620*dt;p.z+=p.vz*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.l<=0||p.z<0)HYP.splice(i,1)}
+ if(HYP.length>900)HYP.splice(0,HYP.length-900)}
+{const _uh=use;use=function(){if(!paused&&!me.car&&!me.riding&&!inside&&!(typeof UG!=='undefined'&&UG.on)&&toolId()==='crowbar'){
+ const i=hydNear(me.x,me.y,42);if(i>=0){if(HYO[i]>0){HYO[i]=0;sfx&&sfx('hit');note('你把阀门压了回去，水柱停了。',2);return}
+  sfx&&sfx('hit');HYO[i]=30;const seen=witnessed(1);note(seen?'你撬开了消防栓，水柱冲天而起——被警察看到了！':'哐！消防栓被撬开，水柱冲天而起！再撬一下可以关上。',4);return}}
+ _uh()}}
+{const _dh=drawWorld;drawWorld=function(){_dh();try{drawHydrants()}catch(e){}}}
+{const _uu=update;update=function(dt){_uu(dt);try{hydTick(dt)}catch(e){}}}
 </script></body></html>
