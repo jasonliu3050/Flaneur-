@@ -680,6 +680,7 @@ const KIND={
  civ:{hp:2,spd:45,col:'#c98b4e',r:11},
  dog:{hp:6,spd:130,animal:1,r:9},
  rabbit:{hp:3,spd:70,animal:1,r:6},
+ cat:{hp:4,spd:125,animal:1,r:8},
  wizard:{hp:9,spd:25,col:'#2c5fa8',friend:1,r:12},
  monk:{hp:9,spd:25,col:'#d98a2b',friend:1,r:12},
  witch:{hp:12,spd:55,col:'#4b2a68',gun:1.5,r:12}
@@ -1112,7 +1113,25 @@ function populate(){npcs=[];corpses=[];VGS.length=0;
  {const cn=NODES.filter((p,j)=>ADJ[j].length&&p[0]<3000);for(let i=0;i<8;i++){const p=cn[(i*7+3)%cn.length];spawn('civ',p[0]+30,p[1]+30)}}
  {const cn=NODES.filter((p,j)=>ADJ[j].length&&p[0]<3000);for(let i=0;i<14;i++){const p=cn[(i*11+5)%cn.length];spawn('cop',p[0]-30,p[1]+30)}}
  {const tm=spawn('civ',2060,2580);tm.id2='tom';tm.col='#8a7a66'}personaSpawn();witchAwake();spawn('wizard',7110,900);spawn('monk',3150,900);pack.forEach(addPet);armyT=0}
-function addPet(pal){const n=setBreed(spawn('dog',me.x,me.y),pal.breed);n.tame=true;n.pal=pal}
+function addPet(pal){if(pal.type==='cat'){const c=spawn('cat',me.x,me.y);c.breed=pal.breed||'orange';c.mode='follow';c.mt=0;c.bark=0;c.tame=true;c.pal=pal;return c}
+ const n=setBreed(spawn('dog',me.x,me.y),pal.breed);n.tame=true;n.pal=pal}
+const packN=ty=>pack.filter(q=>(q.type||'dog')===ty).length,CAT_MAX=2;
+/* 带出门的猫：只跟着你，不打架；寄放在自己的店里抓老鼠 */
+function catThink(n,dt){n.mt=(n.mt||0)-dt;n.bark=(n.bark||0)-dt;
+ const p=inside?null:me,dp=p?dist(n,p):1e9;
+ n.rest=(n.rest||0)+dt;if(n.rest>3&&n.hp<n.max){n.hp=Math.min(n.max,n.hp+1);n.rest=0}
+ if(n.stay||!p){n.sit=1;return}
+ if(dp>520){n.x=me.x;n.y=me.y;return}
+ if(dp>100||(n.mode==='follow'&&dp>58)){n.mode='follow';n.sit=0;npcGo(n,toward(n,me),Math.min(n.spd,dp>230?n.spd:me.moving?140:70),dt);return}
+ if(n.mode==='follow'||n.mt<=0){const r=Math.random();n.mode=r<.55?'sit':'wander';n.mt=2+Math.random()*4;n.dir=Math.random()*7;if(r<.08)bark(n,'喵~')}
+ n.sit=n.mode==='sit'?1:0;if(n.mode==='wander')npcGo(n,n.dir,26,dt)}
+function leaveCat(sk,pal){pal=pal||pack.find(q=>q.type==='cat');if(!pal||biz.cat[sk])return;
+ pack.splice(pack.indexOf(pal),1);const d=npcs.find(o=>o.pal===pal);if(d)npcs.splice(npcs.indexOf(d),1);
+ biz.cat[sk]={id:pal.id,type:'cat',breed:pal.breed||'orange',sex:pal.sex,born:pal.born!==undefined?pal.born:day-ADULT};
+ note((PETV.cat[biz.cat[sk].breed]||PETV.cat.orange).n+'留在店里看店了，会帮你抓老鼠',4);save()}
+function takeShopCat(sk){const c=biz.cat[sk];if(!c)return;if(packN('cat')>=CAT_MAX){note('最多带两只猫，先让一只住到家里或寄放到店里',4);return false}
+ const pal={type:'cat',breed:c.breed||'orange',sex:c.sex,id:c.id,born:c.born};pack.push(pal);delete biz.cat[sk];addPet(pal);
+ note('带上了'+(PETV.cat[pal.breed]||PETV.cat.orange).n+'，它会跟着你',3);save();return true}
 function buildSolids(){
  for(let i=DECOR.length-1;i>=0;i--){const o=DECOR[i];if(o.k==='bed'&&o.x<RIVER_END&&Math.abs(o.y-riverY(o.x))<105)DECOR.splice(i,1)}
  genCityTrees();
@@ -1138,7 +1157,7 @@ function load(){let s={};try{s=JSON.parse(localStorage.getItem('paris'))||{}}cat
  bag=slots(s.bag||[{id:'fist',q:1},{id:'knife',q:1},{id:'spray',q:1}]);store=slots(s.store);
  quick=s.quick||['fist','knife','spray',null,null];cur=s.cur||0;owned=s.owned||['公寓小屋'];furn=s.furn||{};pack=s.pack||Array.from({length:s.pets||0},()=>({breed:'shiba',sex:'公'}));
  day=s.day||0;mins=s.mins??480;plants=s.plants||{};homePets=s.homePets||{};luna=Object.assign(newLuna(),s.luna);if(luna.day!==day)lunaNewDay();L.x=me.x;L.y=me.y;if(!luna.follow&&planNow()!=='home')[L.x,L.y]=PLACES[planNow()]();
- gang=Object.assign(newGang(),s.gang);me.armor=s.armor||0;known=s.known||{};crew=s.crew||0;crewGun=crew;crewAmmo=Array.isArray(s.crewAmmo)?s.crewAmmo:[];mines=s.mines||[];army=s.army||Array.from({length:crew},(_,i)=>newU(0,crewAmmo[i]));if(!s.army)army.forEach(u=>{u.x=s.x||0;u.y=s.y||0});ord=s.ord||newOrd();crew=army.length;barrels=s.barrels||[];bank=s.bank||{bal:0,loan:0};rep=s.rep||{legal:50,street:0};loadWear(s);loadFit(s);quests=s.quests||{};done=s.done||{};robbed=s.robbed||{};friend=s.friend||{};petId=s.petId||1;
+ gang=Object.assign(newGang(),s.gang);me.armor=s.armor||0;known=s.known||{};crew=s.crew||0;crewGun=crew;crewAmmo=Array.isArray(s.crewAmmo)?s.crewAmmo:[];mines=s.mines||[];army=s.army||Array.from({length:crew},(_,i)=>newU(0,crewAmmo[i]));if(!s.army)army.forEach(u=>{u.x=s.x||0;u.y=s.y||0});ord=s.ord||newOrd();crew=army.length;barrels=s.barrels||[];bank=s.bank||{bal:0,loan:0};rep=s.rep||{legal:50,street:0};loadWear(s);loadFit(s);quests=s.quests||{};biz=Object.assign({chat:{},offer:{},own:{},cat:{},rat:{},sup:{}},s.biz);done=s.done||{};robbed=s.robbed||{};friend=s.friend||{};petId=s.petId||1;
  if(blocked(me.x,me.y,12))unstick()}
 function packCars(){const pk=(c,at)=>({at,type:c.type||'sedan',col:c.col,hp:c.hp,mods:c.mods,x:at==='drive'?me.x:c.x,y:at==='drive'?me.y:c.y,ang:c.ang||0,cop:c.cop,stolen:c.stolen,keep:c.keep}),out=[];
  if(me.car)out.push(pk(me.car,inside?'garage':'drive'));if(gcar)out.push(pk(gcar,'garage'));
@@ -1147,7 +1166,7 @@ function loadCars(){let a=[];try{a=(JSON.parse(localStorage.getItem('paris'))||{
  for(const {at,...d} of a){if(!CARS[d.type])continue;const c={...d,va:d.ang,v:0,spd:0,mine:1,traffic:false,ghost:1,stun:0,hits:0,park:0,wait:0};
   if(at==='drive'&&!me.car){me.car=c;me.r=18;me.x=c.x;me.y=c.y;me.dir=c.ang}else if(at==='garage'&&!gcar)gcar=c;else cars.push(c)}}
 function save(){const p=inside?{x:inside.x+inside.w/2,y:inside.y+inside.h+22}:me;
- try{localStorage.setItem('paris',JSON.stringify({x:p.x,y:p.y,sprays,coins,bag,quick,cur,owned,furn,store,pack,map:2,day,mins,plants,homePets,quests,done,robbed,friend,petId,luna,bank,rep,armor:me.armor||0,eq,wear,fit,hunger,nut,gang,known,crew,crewGun,army,ord,crewAmmo:army.map(u=>u.ammo|0),mines,barrels:barrels.map(o=>({x:o.x,y:o.y})),rides:packCars()}))}catch(e){}}
+ try{localStorage.setItem('paris',JSON.stringify({x:p.x,y:p.y,sprays,coins,bag,quick,cur,owned,furn,store,pack,map:2,day,mins,plants,homePets,quests,done,robbed,friend,biz,petId,luna,bank,rep,armor:me.armor||0,eq,wear,fit,hunger,nut,gang,known,crew,crewGun,army,ord,crewAmmo:army.map(u=>u.ammo|0),mines,barrels:barrels.map(o=>({x:o.x,y:o.y})),rides:packCars()}))}catch(e){}}
 const count=id=>bag.reduce((a,s)=>a+(s&&s.id===id?s.q:0),0);
 function room(list,id){const m=ITEMS[id].max||1;return list.reduce((a,s)=>a+(!s?m:s.id===id?m-s.q:0),0)}
 function add(list,id,q=1){const m=ITEMS[id].max||1;q=Math.min(q,room(list,id));const got=q;
@@ -1295,7 +1314,7 @@ const BOOKS={
 【信誉与街头声望】
 守法的事让“信誉”涨，混街头的事让“街头声望”涨。声望够高，会有人带你去见更有分量的人。`,
 `【犯罪与通缉】
-被警察看见你犯事，就会被通缉，头顶出现星星，星越多来的人越多。躲进屋里、甩开他们，等一阵子没人认出你，通缉就会解除。声望够高，也可以花钱买通警察。
+被警察看见你犯事，就会被通缉，头顶出现星星，星越多来的人越多。躲进屋里、甩开他们，等一阵子没人认出你，通缉就会解除。声望够高，也可以花钱买通警察。被警察看到脸之后，躲开他们的视线换一身衣服（帽子和外套最管用），通缉会消退得快很多。
 连续击毙警察会让通缉一级一级往上涨：大约每击毙 3 名升 1 星，特警算 2 名。隔一阵子不杀，这个累积会慢慢消退。
 
 【夜里的民宅】
@@ -1416,7 +1435,7 @@ function damage(n,d,byMe){if(n.friend||n.hp<=0||(n.tame&&byMe))return;if(n.k==='
  else if(byMe==='pet'&&n.k==='cop'){copKilled(n.tank?3:n.swat?2:1)}
  if(byMe===true&&Math.random()<({cop:.12,thug:.18,witch:1})[n.k]){const sk={cop:'badge',thug:'coin',witch:'wand'}[n.k];if(add(bag,'s_'+sk))note('捡到纪念品：'+SOUV[sk].n,4)}
 if(byMe===true){if(n.k==='civ')repAdd(-6,2);else if(n.k==='cop')repAdd(-4,4);else if(n.k==='thug')repAdd(0,-3)}
- if(n.animal)note((n.k==='dog'?DOGS[n.breed].n:'兔子')+'晕倒了');
+ if(n.animal)note((n.k==='dog'?DOGS[n.breed].n:n.k==='cat'?(PETV.cat[n.breed]||PETV.cat.orange).n:'兔子')+'晕倒了');
  if(n.k==='bro')armyDown(n.u);
  const world=npcs;setTimeout(()=>{if(npcs!==world)return;if(n.tame){if(n.k==='bro'){}else if(pack.includes(n.pal))addPet(n.pal)}else if(n.stray){}else{const m=spawn(n.k,n.hx,n.hy);if(n.k==='dog')setBreed(m,n.breed);if(n.id2&&n.id2!=='tom'){m.id2=n.id2;m.col=n.col}}},20000)}
 function hurtMe(d,crash,body,cop){if(me.safe>0||me.riding)return;if(workout)endWork(false);
@@ -1450,10 +1469,10 @@ function fire(w){if(cd.g>0)return;
 const SLOTS=[['hat','帽子'],['top','衣服'],['pants','裤子'],['shoe','鞋子']];
 const DEF_EQ={hat:'dcap',top:'puffer',pants:'blk',shoe:'white'};
 const WEAR={
- hat:[{id:'dcap',n:'黑色鸭舌帽',st:'dcap',price:0},{id:'beret',n:'红色贝雷帽',st:'beret',price:0},{id:'nohat',n:'不戴帽子',st:'none',price:0},{id:'bcap',n:'深蓝棒球帽',st:'bcap',price:30},{id:'tophat',n:'黑色礼帽',st:'top',price:60}],
- top:[{id:'puffer',n:'黑色羽绒外套',col:'#1c1f27',t:'puffer',price:0},{id:'leather',n:'棕色皮夹克（白耳机）',col:'#3b2a22',t:'leather',phones:1,price:0},{id:'stripe',n:'蓝色条纹水手衫',col:'#2f5d8c',t:'stripe',price:0},{id:'hoodie',n:'绿色帽T',col:'#3f7a45',t:'hoodie',price:30},{id:'coat',n:'红色风衣',col:'#b8433a',t:'coat',price:45}],
- pants:[{id:'blk',n:'黑色长裤',col:'#15171b',price:0},{id:'jeans',n:'蓝色牛仔裤',col:'#3f5f8f',price:25},{id:'khaki',n:'卡其休闲裤',col:'#b79b6b',price:25}],
- shoe:[{id:'white',n:'白色球鞋',col:'#f4f4f2',price:0},{id:'redhi',n:'红色高帮鞋',col:'#d9463a',price:35},{id:'boot',n:'棕色皮靴',col:'#5a3a2b',price:40}]};
+ hat:[{id:'dcap',n:'黑色鸭舌帽',st:'dcap',price:0},{id:'beret',n:'红色贝雷帽',st:'beret',price:0},{id:'nohat',n:'不戴帽子',st:'none',price:0},{id:'bcap',n:'深蓝棒球帽',st:'bcap',price:30},{id:'tophat',n:'黑色礼帽',st:'top',price:60},{id:'nmask',n:'黑色针织面罩',st:'mask',price:50,dg:.3,set:'night'},{id:'bowler',n:'黑色圆顶礼帽',st:'bowler',price:55,set:'gent'},{id:'news',n:'驼色报童帽',st:'news',price:35,set:'artist'},{id:'straw',n:'宽边草帽',st:'straw',price:30,set:'tour'}],
+ top:[{id:'puffer',n:'黑色羽绒外套',col:'#1c1f27',t:'puffer',price:0},{id:'leather',n:'棕色皮夹克（白耳机）',col:'#3b2a22',t:'leather',phones:1,price:0},{id:'stripe',n:'蓝色条纹水手衫',col:'#2f5d8c',t:'stripe',price:0},{id:'hoodie',n:'绿色帽T',col:'#3f7a45',t:'hoodie',price:30},{id:'coat',n:'红色风衣',col:'#b8433a',t:'coat',price:45},{id:'wbrk',n:'深灰防风夹克（反光条）',col:'#2b3038',t:'wbrk',price:60,set:'night'},{id:'suit',n:'灰色三件套西装',col:'#4b4f58',t:'suit',price:90,set:'gent'},{id:'smock',n:'沾着颜料的白罩衫',col:'#e8e2d2',t:'smock',price:45,set:'artist'},{id:'aloha',n:'夏威夷花衬衫',col:'#1f8f8f',t:'aloha',price:40,set:'tour'}],
+ pants:[{id:'blk',n:'黑色长裤',col:'#15171b',price:0},{id:'jeans',n:'蓝色牛仔裤',col:'#3f5f8f',price:25},{id:'khaki',n:'卡其休闲裤',col:'#b79b6b',price:25},{id:'cargo',n:'深色工装裤',col:'#232a33',price:35,set:'night'},{id:'slacks',n:'深灰西裤',col:'#34373f',price:45,set:'gent'},{id:'plum',n:'紫灰灯芯绒裤',col:'#5b4a6b',price:30,set:'artist'},{id:'shorts',n:'米色度假长裤',col:'#e8dcbc',price:25,set:'tour'}],
+ shoe:[{id:'white',n:'白色球鞋',col:'#f4f4f2',price:0},{id:'redhi',n:'红色高帮鞋',col:'#d9463a',price:35},{id:'boot',n:'棕色皮靴',col:'#5a3a2b',price:40},{id:'sneakblk',n:'黑色软底鞋',col:'#1d2228',price:40,set:'night'},{id:'oxford',n:'棕黑牛津皮鞋',col:'#2a1a14',price:70,set:'gent'},{id:'canvas',n:'沾漆的青绿帆布鞋',col:'#3a9a92',price:30,set:'artist'},{id:'sandal',n:'浅棕凉鞋',col:'#c9a46a',price:25,set:'tour'}]};
 const wearOf=(k,id)=>WEAR[k].find(w=>w.id===id)||WEAR[k].find(w=>w.id===DEF_EQ[k]);
 const wearOwn=w=>!w.price||wear.includes(w.id);
 function look(){const h=wearOf('hat',eq.hat),t=wearOf('top',eq.top),p=wearOf('pants',eq.pants),sh=wearOf('shoe',eq.shoe);return{hat:h.st,col:t.col,t:t.t,print:t.print,bag:t.bag,phones:t.phones,pants:p.col,shoe:sh.col}}
@@ -1518,6 +1537,7 @@ function flaskTick(dt){if(flaskFrame===t)return;flaskFrame=t;for(let i=flasks.le
 function use(){if(paused||me.riding)return;if(me.car){note('开车时不能用工具');return}const id=toolId(),w=ITEMS[id];
  if(w.type==='melee')melee(w);else if(w.type==='gun')fire(w);else if(w.type==='spray')spray();
   else if(w.type==='throw')throwFlask(id);
+ else if(w.type==='paper')openNews();
  else if(w.type==='armor'){if(me.armor>0)note('已经穿着了');else{take(id);me.armor=100;note('穿上了防弹背心，能挡掉 70% 伤害')}}
   else if(w.type==='food')eatFood(id);
   else if(w.type==='heal'){if(me.hp>=maxHp())note('生命已经满了');else{take(id);me.hp=Math.min(maxHp(),me.hp+(w.heal||30));note('用了'+w.n)}}
@@ -1581,7 +1601,7 @@ const dateText=()=>'第'+(1+Math.floor(day/120))+'年 '+(1+Math.floor(day%120/10
 const clock=()=>String(Math.floor(mins/60)).padStart(2,'0')+':'+String(Math.floor(mins%60/10)*10).padStart(2,'0');
 function sleep(){const el=mins>=420?1440-mins+420:420-mins;if(mins>=420)day++;mins=420;foodTick(el,.5);me.hp=maxHp();note('睡到早上。'+dateText(),4);births();save()}
 function births(){if(luna&&luna.pregDue&&day>=luna.pregDue){luna.pregDue=0;luna.kids.push({born:day,n:['小满','小橙','小蓝'][luna.kids.length%3]});note('露娜生下了宝宝！',6);remember('宝宝出生了')}
- if(bank.bal&&rep.legal>=20)bank.bal+=Math.floor(bank.bal*.02);if(bank.loan){bank.loan+=Math.ceil(bank.loan*(rep.legal>=60?.05:rep.legal>=30?.08:.15));if(bank.loan>400)repAdd(-2,0,1)}if(!stars&&rep.legal<60)repAdd(1,0);
+ if(bank.bal&&rep.legal>=20)bank.bal+=Math.floor(bank.bal*.02);bizDay();if(bank.loan){bank.loan+=Math.ceil(bank.loan*(rep.legal>=60?.05:rep.legal>=30?.08:.15));if(bank.loan>400)repAdd(-2,0,1)}if(!stars&&rep.legal<60)repAdd(1,0);
  if(gang.debt&&gang.iday!==day){gang.iday=day;gang.debt+=Math.ceil(gang.debt*.1);if(gang.debt>400){repAdd(0,-3);note('黑帮在催债：街头声望 -3',4)}}
  for(const h in homePets)for(const p of [...homePets[h]])if(p.due!==undefined&&day>=p.due){delete p.due;
  if(homePets[h].length<8){homePets[h].push(newPet(p.type,null,0,Math.random()<.5&&p.dad||p.breed));note(h+'有'+PETS[p.type].n+'宝宝出生了！',5)}}}
@@ -1606,19 +1626,92 @@ function fixSpots(){const edgeAt=(px,py)=>{let b=null;for(const [a,c] of EDGES){
   o.spot[0]=x;o.spot[1]=y;
   if(x<3000){const e=edgeAt(x,y);o.dir=e?e.a:0;const ok=m=>!blocked(x+Math.cos(o.dir)*m,y+Math.sin(o.dir)*m,14)&&!blocked(x-Math.cos(o.dir)*m,y-Math.sin(o.dir)*m,14);o.amp=[140,90,40,0].find(ok)}else{o.dir=0;o.amp=14}}}
 const ready=name=>{const m=OWNERS[name].q,p=quests[name];return m.type==='bring'?count(m.item)>=m.n:m.type==='beat'?p>=m.n:p>=1};
+/* ===== 盘店收租：只有手头紧的老板才肯转让 ===== */
+const BIZ_REP=60,BIZ={
+ '面包店':{need:6,price:400,rent:28,why:'面粉涨价，烤炉也坏了，我快撑不住了。'},
+ '花店':{need:5,price:350,rent:24,why:'一场霜冻，花全蔫了，房租都凑不齐。'},
+ '书店':{need:9,price:450,rent:30,why:'现在买书的人太少，我欠了印刷厂一大笔钱。'},
+ '钟表店':{need:10,price:500,rent:34,why:'眼睛花了，修不动那么多钟，账上快空了。'},
+ '乐器行':{need:12,price:550,rent:38,why:'呃……三个月没卖出一把琴了。'},
+ '裁缝铺':{need:14,price:650,rent:45,why:'大订单被退了货，布料钱全压在手里。'},
+ '小剧院':{need:7,price:800,rent:58,why:'啊！观众寥寥，帷幕就要永远落下了！'},
+ '花店@4750':{need:6,price:380,rent:26,why:'情人节进的花压了一堆，卡片写得再好也卖不出去。'},
+ '面包店@4370':{need:8,price:420,rent:29,why:'老烤炉三天两头熄火，换新的钱实在拿不出。'},
+ '咖啡馆@3850':{need:9,price:600,rent:42,why:'唉，光顾着看报纸，账单都堆成山了。'},
+ '杂货店@4100':{need:11,price:520,rent:36,why:'赊账的街坊太多，我连进货钱都没了。'},
+ '裁缝铺@3530':{need:13,price:700,rent:49,why:'缝纫机坏了两台，接的订单眼看要赔钱。'}};
+let biz={chat:{},offer:{},own:{},cat:{},rat:{},sup:{}};
+/* ===== 经营：花园供货 + 店里闹老鼠 ===== */
+const SUPPLY={'花店':['rose','sunflower'],'咖啡馆':['tomato'],'面包店':['tomato'],'杂货店':['tomato','sunflower'],'书店':['sunflower'],'钟表店':['sunflower'],'乐器行':['rose'],'裁缝铺':['rose'],'小剧院':['rose']};
+const MOUSER={tabby:1,black:.9,siam:.7,white:.6,orange:.5};
+function bizDay(){if(day>biz.day){let sum=0;const bad=new Set();for(let d=Math.min(day-biz.day,30);d>0;d--)for(const n in biz.own){const z=BIZ[n];if(!z)continue;const c=biz.cat[n];let r=z.rent;
+   if(biz.rat[n]&&c&&Math.random()<(MOUSER[c.breed]||.6))delete biz.rat[n];
+   if(biz.rat[n]){r=Math.floor(r/2);bad.add(n)}if(c&&c.breed==='orange')r+=Math.round(z.rent*.15);
+   if(biz.sup[n]){r+=biz.sup[n];delete biz.sup[n]}sum+=r;
+   if(!biz.rat[n]&&Math.random()<.25)biz.rat[n]=1}
+  bank.bal+=sum;biz.last={day,sum,bad:[...bad]}}biz.day=day}
+/* ===== 每日小报 ===== */
+ITEMS.paper={n:'巴黎小报',type:'paper'};
+const atHome=()=>inside&&!yard&&!vault&&(inside.home||owned.includes(inside.name));
+const paperSpot=()=>({x:(inside.rw||RW())/2-72,y:(inside.rh||RH())-46});
+function pickPaper(){if(!count('paper')){const i=bag.findIndex(s=>!s);if(i<0)return note('背包满了，先腾一格');bag[i]={id:'paper',q:1}}
+ if(!quick.includes('paper')){const k=quick.findIndex(x=>!x);if(k>=0)quick[k]='paper'}
+ biz.paper=0;save();note(quick.includes('paper')?'小报放进了工具栏，选中它再按工具键就能看':'小报放进了背包，拖到工具栏就能看',5)}
+function drawPaper(){if(!biz.paper||!atHome())return;const {x,y}=paperSpot();g.save();g.translate(x,y);g.rotate(-.18);box(-15,-10,30,21,'#f4efe0');box(-12,-7,24,4,'#333');for(let i=0;i<3;i++){box(-12,i*4,10,1.5,'#888');box(2,i*4,10,1.5,'#888')}g.restore();text('📰 今天的小报',x,y-18,10)}
+function openNews(){const own=Object.keys(biz.own),L=biz.last&&biz.last.day===day?biz.last:null,who=n=>OWNERS[n].who,li=a=>a.map(x=>'<div class="row"><span>'+x+'</span></div>').join('');
+ const money=!own.length?['还没有店铺。和老板们多聊聊，有人手头紧时会找你。']:L?['昨天收租 <b>'+L.sum+'</b> 金币，已存进银行'].concat(L.bad.length?['因闹鼠减租：'+L.bad.map(bizName).join('、')]:[]):['今天还没有租金进账'];
+ const stock=[];for(const n of own){const ids=(SUPPLY[n.split('@')[0]]||[]);if(biz.rat[n])stock.push('🐭 '+bizName(n)+'在闹老鼠'+(biz.cat[n]?'，猫正在抓':'，去赶走，或把猫带来看店'));
+  if(ids.length&&!biz.sup[n])stock.push(bizName(n)+'缺货：要'+ids.map(i=>ITEMS[i].n+'（背包 '+count(i)+'）').join('或'))}
+ const see=[];for(const n in biz.offer)see.push('路易经理：'+bizName(n)+'的手续等你去银行办');
+ for(const n in BIZ)if(OWNERS[n]&&!biz.own[n]&&!biz.offer[n]){const f=friend[n]||0;if(f>=BIZ[n].need)see.push(who(n)+'（'+n.split('@')[0]+'）有生意上的事想跟你说');else if(f>=BIZ[n].need/2)see.push(who(n)+'（'+n.split('@')[0]+'）好像有心事')}
+ for(const n in quests)if(OWNERS[n]&&ready(n))see.push(who(n)+'的委托可以交了');
+ const sec=(h,a,none)=>'<p style="margin-top:10px"><b>'+h+'</b></p>'+li(a.length?a:[none]);
+ openPanel('巴黎小报','<p>'+dateText()+'</p>'+sec('💰 租金',money,'')+sec('📦 店铺',stock,'各家店今天都安好')+sec('💬 谁想见你',see.slice(0,6),'今天没人找你，出去逛逛吧'))}
+{const _u=update;update=function(dt){_u(dt);if(!paused&&mins>=420&&biz.news!==day){biz.news=day;biz.paper=1;if(atHome())note('一份小报从门缝塞了进来',4)}}}
+function bizManage(n){const w=OWNERS[n].who,c=biz.cat[n];let h='<p>这间店是你的了，基础日租 '+BIZ[n].rent+' 金币。</p>';
+ for(const id of SUPPLY[n.split('@')[0]]||[])h+='<div class="row"><span>供货：'+ITEMS[id].n+'<br><small>下次租金 +'+Math.round(CROPS[id].sell*1.5)+'（背包 '+count(id)+'）</small></span>'+(biz.sup[n]?'<b>今天已供货</b>':'<button data-sup="'+id+'">交给'+w+'</button>')+'</div>';
+ if(biz.rat[n])h+='<div class="row"><span>🐭 店里闹老鼠<br><small>租金减半</small></span><button data-shoo>自己赶走</button></div>';
+ const cinfo=b=>'抓鼠 '+Math.round((MOUSER[b]||.5)*100)+'%'+(b==='orange'?'，招客 +15%':'');
+ if(c)h+='<div class="row"><span>看店的猫：'+c.sex+PETV.cat[c.breed||'orange'].n+'<br><small>'+cinfo(c.breed)+'</small></span><button data-back>带走</button></div>';
+ else{const pc=pack.filter(q=>q.type==='cat');
+  pc.forEach((p,i)=>{h+='<div class="row"><span>'+p.sex+PETV.cat[p.breed||'orange'].n+'（跟着你）<br><small>'+cinfo(p.breed)+'</small></span><button data-leave="'+i+'">寄放在这</button></div>'});
+  if(!pc.length)h+='<p><small>想让猫看店抓老鼠：在家里摸摸成年猫咪，选「带它出门」，再走进这家店就能寄放。</small></p>'}
+ return h}
+function bizBind(n){const P=$('panel'),on=(s,f)=>P.querySelectorAll(s).forEach(el=>el.onclick=()=>{f(el);save();talk(n)});
+ on('[data-sup]',el=>{const id=el.dataset.sup;if(!count(id))return note('背包里没有'+ITEMS[id].n+'，去花园种一些',3);take(id);biz.sup[n]=Math.round(CROPS[id].sell*1.5)});
+ on('[data-shoo]',()=>delete biz.rat[n]);
+ on('[data-leave]',el=>{const pc=pack.filter(q=>q.type==='cat');leaveCat(n,pc[+el.dataset.leave])});
+ on('[data-back]',()=>{takeShopCat(n)})}
+function drawBizShop(){if(!inside)return;const n=inside.bk||inside.name;if(!biz.own[n])return;const c=biz.cat[n];
+ if(c){pet('cat',285+Math.sin(t*.8)*22,125,1,c.breed);text('看店猫',285,150,10)}
+ if(biz.rat[n]){const x=70+Math.sin(t*2.1)*30;dot(x,135,6,'#8d8a88');dot(x+(Math.cos(t*2.1)<0?-6:6),133,3,'#8d8a88');text('🐭 闹鼠',70,155,10)}}
+{const _s=drawShopCust;drawShopCust=function(){_s();drawBizShop()}}
+const bizName=n=>n.includes('@')?'东巴黎'+n.split('@')[0]+'（'+OWNERS[n].who+'）':n;
+const bizRent=()=>Object.keys(biz.own).reduce((a,n)=>a+(BIZ[n]?BIZ[n].rent:0),0);
 function talk(name){const o=OWNERS[name],m=o.q;
  if(robbed[name]===day){note(o.who+'：你还敢来？今天别跟我说话！');return}
  let body='<p>'+o.who+' · '+o.trait+' · 好感 '+(friend[name]||0)+'</p><p>“'+o.lines[(day+(friend[name]||0))%o.lines.length]+'”</p>';
  if(name in quests)body+='<div class="row"><span>'+m.text+'</span>'+(ready(name)?'<button data-q1="finish">交任务</button>':'<b>进行中</b>')+'</div>';
  else if(done[name]===day)body+='<p>今天的事办完了，明天再来。</p>';
  else body+='<div class="row"><span>'+m.text+'<br>报酬 '+m.reward+' 金币</span><button data-q1="take">接任务</button></div>';
- openPanel(name.split('@')[0],body);
- const b=$('panel').querySelector('[data-q1]');if(b)b.onclick=()=>{
+  const z=BIZ[name];
+  if(biz.chat[name]!==day)body+='<div class="row"><span>坐下来聊聊家常<br><small>好感 +1（每天一次）</small></span><button data-biz="chat">聊天</button></div>';
+  if(z){if(biz.own[name])body+=bizManage(name);
+   else if(biz.offer[name])body+='<p>“转让的事说定了。去银行找路易经理办手续吧。”</p>';
+   else if((friend[name]||0)>=z.need)body+='<div class="row"><span>最近生意怎么样？</span><button data-biz="ask">关心一下</button></div>';
+   else if((friend[name]||0)>=z.need/2)body+='<p><small>'+o.who+'欲言又止，好像有心事。再熟一点也许会告诉你。</small></p>'}
+  openPanel(name.split('@')[0],body);
+  if(biz.own[name])bizBind(name);
+  $('panel').querySelectorAll('[data-biz]').forEach(el=>el.onclick=()=>{const a=el.dataset.biz;
+   if(a==='chat'){biz.chat[name]=day;friend[name]=(friend[name]||0)+1;save();talk(name);return}
+   if(a==='ask'){openPanel(name.split('@')[0],'<p>'+o.who+'叹了口气：“'+z.why+'你要是愿意，这间店就盘给你吧，我继续在这儿干活，按天给你交租。”</p><div class="row"><span>转让价 '+z.price+' 金币<br>每天租金 '+z.rent+' 金币</span><button data-ok>我愿意接手</button></div>');
+    $('panel').querySelector('[data-ok]').onclick=()=>{biz.offer[name]=1;save();closePanel();note('说好了。去银行办手续（需要信誉 '+BIZ_REP+'）',5)}}});
+  const b=$('panel').querySelector('[data-q1]');if(b)b.onclick=()=>{
   if(b.dataset.q1==='take'){quests[name]=0;closePanel();note('接下任务：'+m.text,4)}
   else{if(m.type==='bring')for(let i=0;i<m.n;i++)take(m.item);delete quests[name];done[name]=day;coins+=m.reward;name==='黑市'?repAdd(-2,8):repAdd(2,0);friend[name]=(friend[name]||0)+1;closePanel();note(o.who+'很高兴。金币 +'+m.reward,4)}}}
 
 function openLog(){const list=Object.keys(quests).filter(k=>OWNERS[k]);
- openPanel('任务','<p>'+dateText()+' '+clock()+'</p>'+(luna.task?'<div class="row"><span><b>露娜</b>：'+taskText(luna.task)+'</span><b>'+(taskReady()?'去告诉她':'进行中')+'</b></div>':'')+(gang.job?'<div class="row"><span><b>黑帮</b>：'+gang.job.text+'</span><b>'+(gang.job.ok?'回黑市交差':'进行中')+'</b></div>':'')+
+ openPanel('任务','<p>'+dateText()+' '+clock()+' </p>'+(luna.task?'<div class="row"><span><b>露娜</b>：'+taskText(luna.task)+'</span><b>'+(taskReady()?'去告诉她':'进行中')+'</b></div>':'')+(gang.job?'<div class="row"><span><b>黑帮</b>：'+gang.job.text+'</span><b>'+(gang.job.ok?'回黑市交差':'进行中')+'</b></div>':'')+
  (list.length?list.map(n=>{const m=OWNERS[n].q;return'<div class="row"><span><b>'+OWNERS[n].who+'</b>：'+m.text+(m.type==='beat'?'（'+quests[n]+'／'+m.n+'）':'')+'</span><b>'+(ready(n)?'可交':'进行中')+'</b></div>'}).join(''):'<p>还没有店铺任务。打开地图找老板聊聊。</p>'))}
 let mv={x:1500,y:1100,z:.22},nav=null;
 function lunaMapPos(){const nm=luna.met?'露娜':'画画的女生';
@@ -1997,7 +2090,7 @@ function carInsideHits(){const mc=me.car;if(!inside||!mc||!me.moving)return;
  if(OWNERS[nm]&&nm!=='银行'&&!inside.home&&ownerState(nm)==='shop'&&!(inside.ownBump>t)){const o=OWI[nm],mv=o&&o.m!=='home',ox=mv?o.x:180,oy=mv?o.y:60;
   if(hit(ox,oy,12)){inside.ownBump=t+1;sfx('scream');shake=Math.max(shake||0,.12);
    if(nm==='警察局')polAssault();else{if(!inside.cAlarm2){inside.cAlarm2=1;stars=Math.max(stars,1)}else stars=Math.max(stars,2);
-   me.enterSeen=true;icT=Math.min(icT>0?icT:6,6);calm=0;note(OWNERS[nm].who+'：住手！我要报警了！',3)}}}}
+   me.enterSeen=true;icT=Math.min(icT>0?icT:6,6);calm=0;note(OWNERS[inside.bk||nm].who+'：住手！我要报警了！',3)}}}}
 function inKbTick(dt){if(!inside)return;
  const stp=(o,gx,gy,r)=>{const kb=o.kb;kb.t+=dt;const f=Math.exp(-5.5*dt);kb.vx*=f;kb.vy*=f;const nx=o[gx]+kb.vx*dt,ny=o[gy]+kb.vy*dt;if(!blocked(nx,o[gy],r))o[gx]=nx;if(!blocked(o[gx],ny,r))o[gy]=ny;if(kb.t>.8||Math.hypot(kb.vx,kb.vy)<6)o.kb=null};
  for(const c of ic)if(c.kb)stp(c,'x','y',c.r);
@@ -2070,7 +2163,7 @@ function context0(){const out=[];
  {const lp=lunaHere();if(lp&&Math.hypot(me.x-lp.x,me.y-lp.y)<70)out.push([luna.met?'和露娜聊天':'搭话',()=>lunaChat()])}
  if(me.car){if(Math.abs(me.car.v)>=90)return[];const o=[['下车',inside&&inside.name==='修车厂'?garageGetOut:getOut]];if(inside&&inside.name==='修车厂'&&ownerState('修车厂')==='shop')o.push(['修车厂：修理／改装／卖车',()=>openGarage(me.car)]);return o}
  if(!inside){if(!me.riding)farmActs(out);const sg=STATUES.find(o=>dist(o,me)<55);if(sg)out.push(['看'+sg.name,()=>note(sg.text,5)]);
-  const mine2=npcs.find(n=>n.tame&&n.k!=='bro'&&dist(n,me)<45);if(mine2)out.push([mine2.stay?'叫它跟上':'让它原地等',()=>{mine2.stay=!mine2.stay;bark(mine2,'汪！')}])}
+  const mine2=npcs.find(n=>n.tame&&n.k!=='bro'&&dist(n,me)<45);if(mine2)out.push([mine2.stay?'叫它跟上':'让它原地等',()=>{mine2.stay=!mine2.stay;bark(mine2,mine2.k==='cat'?'喵~':'汪！')}])}
  if(inside){const n=inside.name,mine=owned.includes(n);
   if(n===VILLA)return villaActs(out);
   if(yard){if(dist(me,{x:20,y:220})<55)out.push(['回屋里',()=>{yard=false;{const q=hpt(inside.name,'g');me.x=q.x+(q.x>200?-40:40);me.y=q.y}}])}
@@ -2080,6 +2173,7 @@ function context0(){const out=[];
    if(!yard&&dist(me,hpt(n,'c'))<55)out.push(['打开储物箱',openStore]);
    if((me.bags||0)>0){out.push(['放下',dropBags]);if(!yard&&dist(me,hpt(n,'c'))<90)out.push(['放进储物箱',stashBags])}
    if(!yard&&dist(me,hpt(n,'b'))<55)out.push(['睡到早上',sleep]);
+   if(biz.paper&&atHome()&&dist(me,paperSpot())<50)out.unshift(['捡起小报',pickPaper]);
    const pl=plants[key()]||[];if(yard)germTick(pl);let i=-1,bd=30;pl.forEach((p,k)=>{const d=dist(p,me);if(d<bd){bd=d;i=k}});
    if(i>=0){const p=pl[i],cp=CROPS[p.c],left=p.born+cp.days-(day+mins/1440);
     const pa=plantAge(p),pt=PLT[p.c]?PLT[p.c].t:[0,0,0,0,0,0];
@@ -2093,19 +2187,24 @@ function context0(){const out=[];
    if(j>=0)out.push(['收起家具',()=>{if(add(bag,f[j].id))f.splice(j,1);else note('背包满了');save()}]);
    if(f.some(o=>o.id==='board'&&dist(o,me)<60))out.push(['看任务板',openBoard]);
    if(GARDEN.includes(n)===yard||(homePets[n]||[]).some(petHere)){const list=homePets[n]||=[];
-    if(GARDEN.includes(n)===yard&&pack.length&&list.length<8)out.push(['让它住下',()=>{const pal=pack.shift(),d=npcs.find(o=>o.pal===pal);if(d)npcs.splice(npcs.indexOf(d),1);list.push(newPet('dog',pal.sex,ADULT,pal.breed));save()}]);
+    if(GARDEN.includes(n)===yard&&list.length<8)for(const ty of ['dog','cat']){const pal=pack.find(q=>(q.type||'dog')===ty);if(pal)out.push([ty==='cat'?'让猫咪住下':'让它住下',()=>{pack.splice(pack.indexOf(pal),1);const d=npcs.find(o=>o.pal===pal);if(d)npcs.splice(npcs.indexOf(d),1);const np=newPet(ty,pal.sex,ADULT,pal.breed);list.push(np);if(ty==='cat'&&GARDEN.includes(n))note(petIndoor(np)?'猫咪住进了屋里，在猫爬架旁':'猫咪住进了后花园',4);save()}])}
     const p=list.find(p=>petHere(p)&&dist(p,me)<34);
     if(p){const age=day-p.born,nm=petName(p);
      out.push(['摸摸'+p.sex+nm,()=>note(p.sex+nm+' · '+age+' 天大'+(age<ADULT?' · 还是宝宝':'')+(p.due!==undefined?' · 怀着宝宝':''),4)]);
-     const mate=list.find(o=>o!==p&&o.type===p.type&&o.sex!==p.sex&&day-o.born>=ADULT&&o.due===undefined);
+           if(p.type==='cat'&&known.wand)out.push(['拿逗猫棒逗'+p.sex+nm,()=>playCat(p)]);
+      const mate=list.find(o=>o!==p&&o.type===p.type&&o.sex!==p.sex&&day-o.born>=ADULT&&o.due===undefined);
      if(age>=ADULT&&mate&&p.due===undefined&&list.length<8&&!list.some(o=>o.type===p.type&&o.due!==undefined))out.push(['让它们生宝宝',()=>{const mom=p.sex==='母'?p:mate;mom.due=day+PREG;mom.dad=(p===mom?mate:p).breed;note(PREG+' 天后会有'+nm+'宝宝',4);save()}]);
-     if(p.type==='dog'&&age>=ADULT&&p.due===undefined&&pack.length<3)out.push(['带它出门',()=>{list.splice(list.indexOf(p),1);const pal={breed:p.breed||'shiba',sex:p.sex};pack.push(pal);addPet(pal);save()}])}}}
+     if(p.type==='dog'&&age>=ADULT&&p.due===undefined&&packN('dog')<3)out.push(['带它出门',()=>{list.splice(list.indexOf(p),1);const pal={breed:p.breed||'shiba',sex:p.sex};pack.push(pal);addPet(pal);save()}]);
+     if(p.type==='cat'&&age>=ADULT&&p.due===undefined)out.push(['带'+nm+'出门',()=>{if(packN('cat')>=CAT_MAX){note('最多带两只猫，先让一只住到家里或寄放到店里',4);return}list.splice(list.indexOf(p),1);const pal={type:'cat',breed:p.breed||'orange',sex:p.sex,id:p.id,born:p.born};pack.push(pal);addPet(pal);note(nm+'会跟着你出门。走进自己的店，可以把它寄放在那儿抓老鼠',5);save()}])}}}
   else if(!yard&&(n==='银行'?(me.y>575&&me.y<660&&me.x<700):((me.y<160&&owHome(n)&&(!SZ[n]||Math.abs(me.x-180)<150))||owNear(n)))){const ok=inside.bk||n,o=OWNERS[ok];
    if(o){if(ownerState(ok)==='shop'){out.push(['和'+o.who+'聊天',()=>talk(ok)]);
       if(robbed[ok]!==day){if(SHOPS[n])out.push(['购买',()=>openShop(n)]);if(n==='黑市')underActs(out);if(n==='裁缝铺')out.push(['试衣换装',()=>openWardrobe()]);if(n==='宠物店')out.push(['买宠物',()=>openPetShop()]);if(n==='修车厂')out.push(['修车厂',()=>openGarage(null)]);
        if(n==='旅馆')out.push(['休息到早上',sleep]);
        const w=ITEMS[toolId()];if(n==='银行'){out.push(['银行柜台',()=>openBank()]);if(w.type==='gun'||(w.type==='melee'&&toolId()!=='fist'))0}else if(n!=='警察局'&&(w.type==='gun'||(w.type==='melee'&&toolId()!=='fist')))out.push(['抢劫',()=>rob(ok)])}}
      else out.push([o.who+'不在店里',()=>note(o.who+whereIs(ok),4)])}}
+  {const sk=inside.bk||inside.name;if(!yard&&!vault&&biz.own[sk]){const sc=biz.cat[sk];
+   if(sc)out.push(['带走看店的猫',()=>takeShopCat(sk)]);
+   else{const pc=pack.filter(q=>q.type==='cat');pc.forEach(pal=>out.push([pc.length>1?'寄放'+(PETV.cat[pal.breed]||PETV.cat.orange).n+'在店里':'把猫咪寄放在店里',()=>leaveCat(sk,pal)]))}}}
   if(inside.name==='健身房'&&!yard)gymActs(out);
   return out}
  if(bus&&bus.stop>0&&dist(bus,me)<110&&!inside&&!me.car)out.push(['上公车',()=>{me.riding=true;fishing=null;note('上车了，车到站才能下',3)}]);
@@ -2127,7 +2226,7 @@ function context0(){const out=[];
   else wizardTalk()}]);
  const dog=npcs.find(n=>n.k==='dog'&&!n.tame&&dist(n,me)<55);
  if(dog){const info=DOGS[dog.breed];out.push(['陪它玩 '+dog.trust+'/'+info.trust,()=>{if(cd.p>0)return;cd.p=1.5;dog.trust++;dog.hp=dog.max;dog.mode='play';dog.mt=4.5;dog.pa=Math.atan2(dog.y-me.y,dog.x-me.x);dog.jc=.4;bark(dog,'♥');
-  if(dog.trust>=info.trust){if(pack.length>=3){dog.trust--;note('最多带三只狗，先让一只住到家里');return}dog.tame=true;dog.pal={breed:dog.breed,sex:Math.random()<.5?'公':'母'};pack.push(dog.pal);note(info.n+'被你驯服了！它会帮你攻击敌人',4);save()}else note(info.n+'摇了摇尾巴')}])}
+  if(dog.trust>=info.trust){if(packN('dog')>=3){dog.trust--;note('最多带三只狗，先让一只住到家里');return}dog.tame=true;dog.pal={breed:dog.breed,sex:Math.random()<.5?'公':'母'};pack.push(dog.pal);note(info.n+'被你驯服了！它会帮你攻击敌人',4);save()}else note(info.n+'摇了摇尾巴')}])}
  const hwn=houses.find(h=>h.home&&[0,1].some(i=>winNear(h,i)&&winBroke(h,i)));
  if(hwn)out.push(['爬进窗户',()=>{me.noisy=true;note('你从碎窗户爬了进去',3);enter(hwn);const wi2=[0,1].find(i=>winNear(hwn,i)&&winBroke(hwn,i))||0,ww=hwn.pl.win[wi2]||hwn.pl.win[0];me.x=ww[0]+(ww[0]<hwn.rw/2?22:-22);me.y=ww[1]}]);
  const h=nearDoor();if(h){
@@ -2163,11 +2262,20 @@ function openGarage(c2,msg=''){const gh=houses.find(h=>h.name==='修车厂');if(
   let sp=null;for(const [dx,dy] of [[105,70],[150,70],[105,110],[-70,70]]){const x=gh.x+82+dx,y=gh.y+gh.h+dy;if(!blockedOut(x,y,20)){sp={x,y};break}}if(!sp)return openGarage(c2,'门口没地方停车');
   coins-=price;(known.gs=known.gs&&known.gs.d===day?known.gs:{d:day,i:[]}).i.push(i);
   cars.push({x:sp.x,y:sp.y,ang:0,spd:0,v:0,type:s.type,col:s.col,hp:s.hp,mine:1,keep:1,traffic:false,ghost:1,stun:0,hits:0,park:0,wait:0});save();openGarage(c2,'买下了，车停在门口')})}
+function bizRows(){let h='<p style="margin-top:10px"><b>店铺产业</b> · 基础日租共 '+bizRent()+' 金币</p>';
+ for(const n in biz.offer)h+='<div class="row"><span><b>'+bizName(n)+'</b><br><small>'+BIZ[n].price+' 金币 · 日租 '+BIZ[n].rent+' · 需信誉 '+BIZ_REP+'</small></span><button data-deal="'+n+'">申请买下</button></div>';
+ for(const n in biz.own)h+='<div class="row"><span>'+bizName(n)+'</span><b>日租 '+BIZ[n].rent+(biz.rat[n]?' 🐭':'')+(biz.cat[n]?' 🐱':'')+'</b></div>';
+ if(!Object.keys(biz.offer).length&&!Object.keys(biz.own).length)h+='<p><small>还没有可办的店。多和老板们聊天，有人手头紧时会找你。</small></p>';
+ return h}
 function openBank(msg=''){const st=a=>'<button data-bk="'+a+'">'+a+'</button>';
  openPanel('银行','<p>信誉 '+rep.legal+'（越高，额度越大、利息越低）<br>现金 '+coins+' · 存款 '+bank.bal+(rep.legal>=20?'（日息 2%）':'（信誉太低，没有利息）')+' · 欠款 '+bank.loan+'（日息 '+(rep.legal>=60?5:rep.legal>=30?8:15)+'%）'+(msg?' · '+msg:'')+'</p>'+
   '<div class="row"><span><b>存款</b></span><span>'+['50','200','全部'].map(a=>'<button data-dep="'+a+'">存'+a+'</button>').join(' ')+'</span></div>'+
   '<div class="row"><span><b>取款</b></span><span>'+['50','200','全部'].map(a=>'<button data-wd="'+a+'">取'+a+'</button>').join(' ')+'</span></div>'+
-  '<div class="row"><span><b>贷款</b>（上限 '+(rep.legal<20?0:100+rep.legal*8)+'）</span><span><button data-ln="100">借100</button> <button data-ln="repay">还款</button></span></div>');
+  '<div class="row"><span><b>贷款</b>（上限 '+(rep.legal<20?0:100+rep.legal*8)+'）</span><span><button data-ln="100">借100</button> <button data-ln="repay">还款</button></span></div>'+bizRows());
+  $('panel').querySelectorAll('[data-deal]').forEach(el=>el.onclick=()=>{const n=el.dataset.deal,z=BIZ[n];
+   if(rep.legal<BIZ_REP)return openBank('路易经理：信誉要到 '+BIZ_REP+' 才能批');
+   if(coins+bank.bal<z.price)return openBank('现金加存款不够 '+z.price);
+   const c=Math.min(coins,z.price);coins-=c;bank.bal-=z.price-c;biz.own[n]=1;delete biz.offer[n];save();openBank('审批通过！'+bizName(n)+'是你的了')});
  const q=sel2=>$('panel').querySelectorAll(sel2),amt=(v,max)=>v==='全部'?max:Math.min(+v,max);
  q('[data-dep]').forEach(b=>b.onclick=()=>{const n=amt(b.dataset.dep,coins);coins-=n;bank.bal+=n;save();openBank(n?'存入 '+n:'没钱可存')});
  q('[data-wd]').forEach(b=>b.onclick=()=>{const n=amt(b.dataset.wd,bank.bal);bank.bal-=n;coins+=n;save();openBank(n?'取出 '+n:'没有存款')});
@@ -2175,8 +2283,9 @@ function openBank(msg=''){const st=a=>'<button data-bk="'+a+'">'+a+'</button>';
 function openPetShop(msg=''){const homes=owned,row=(key,nm,info,price)=>'<div class="row"><span><b>'+nm+'宝宝</b><br>'+info+Math.round(price*BPM())+' 金币</span><span>'+['公','母'].map(x=>'<button data-pet="'+key+'" data-sex="'+x+'">买'+x+'</button>').join(' ')+'</span></div>',sec=h=>'<p style="margin-top:10px"><b>'+h+'</b></p>';
  openPanel('宠物店','<p>金币 '+coins+(msg?' · '+msg:'')+'</p>'+(homes.length?'<p>送到哪个家</p><select id="homeSel">'+homes.map(h=>'<option>'+h+'</option>').join('')+'</select>':'<p>先买一间房子，才能养宠物。</p>')+
   sec('🐶 狗狗')+BREEDS.map(k=>{const d=DOGS[k];return row('dog:'+k,d.n,'生命 '+d.hp+' · 攻击 '+d.atk+' · 速度 '+d.spd+'<br>',d.price)}).join('')+
-  ['cat','rabbit','bird','snake'].map(tp=>sec(PETS[tp].e+' '+PETS[tp].n)+Object.entries(PETV[tp]).map(([b,v])=>row(tp+':'+b,v.n,v.d+'<br>',v.p)).join('')).join(''));
- $('panel').querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{const [tp,br]=b.dataset.pet.split(':'),h=$('homeSel')?.value,price=Math.round((tp==='dog'?DOGS[br].price:PETV[tp][br].p)*BPM());let m;
+  ['cat','rabbit','bird','snake'].map(tp=>sec(PETS[tp].e+' '+PETS[tp].n)+Object.entries(PETV[tp]).map(([b,v])=>row(tp+':'+b,v.n,v.d+'<br>',v.p)).join('')).join('')+sec('🪶 玩具')+'<div class="row"><span><b>逗猫棒</b><br>在家靠近猫咪时可以使用</span>'+(known.wand?'<b>已拥有</b>':'<button data-wand>40 金币</button>')+'</div>');
+  const wb=$('panel').querySelector('[data-wand]');if(wb)wb.onclick=()=>{if(coins<40)return openPetShop('金币不够');coins-=40;known.wand=1;save();openPetShop('买到逗猫棒了')};
+  $('panel').querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{const [tp,br]=b.dataset.pet.split(':'),h=$('homeSel')?.value,price=Math.round((tp==='dog'?DOGS[br].price:PETV[tp][br].p)*BPM());let m;
   if(!h)m='还没有房子';else if(coins<price)m='金币不够';else if((homePets[h]||[]).length>=8)m='这个家住满了';
   else{coins-=price;(homePets[h]||=[]).push(newPet(tp,b.dataset.sex,0,br));m=(tp==='dog'?DOGS[br].n:PETV[tp][br].n)+'已送到'+h+(GARDEN.includes(h)?'的后花园':'');save()}
   openPetShop(m)})}
@@ -2295,24 +2404,24 @@ tool.addEventListener('click',e=>{if(e.detail===0)use()});
 tool.addEventListener('contextmenu',e=>e.preventDefault());
 function cycle(){const f=filled();if(f.length)cur=f[(f.indexOf(cur)+1)%f.length]}
 function bark(n,s){if(/^汪/.test(s)&&dist(n,me)<420)sfx('bark');n.say=s;n.bark=1.2}
-function go(n,a,v,dt){const x=n.x,y=n.y;move(n,Math.cos(a)*v*dt,Math.sin(a)*v*dt);n.face=Math.cos(a)<0?-1:1;if(Math.hypot(n.x-x,n.y-y)<v*dt*.3)n.dir=Math.random()*7}
+function npcGo(n,a,v,dt){const x=n.x,y=n.y;move(n,Math.cos(a)*v*dt,Math.sin(a)*v*dt);n.face=Math.cos(a)<0?-1:1;if(Math.hypot(n.x-x,n.y-y)<v*dt*.3)n.dir=Math.random()*7}
 const toward=(n,o)=>Math.atan2(o.y-n.y,o.x-n.x);
 function looseDog(o){const [ox,oy]=actOff(o),w=walkDog(o,o.x+ox,o.y+oy),d=setBreed(spawn('dog',w.x,w.y),w.breed);
  d.stray=true;d.trust=0;d.runT=5+Math.random()*2;d.runDir=Math.atan2(d.y-me.y,d.x-me.x)+(Math.random()-.5)*.8;bark(d,'嗷呜——');return d}
 function dogThink(n,dt){if(n.jt>0)n.jt-=dt;n.mt-=dt;n.bored-=dt;n.bark-=dt;n.cool-=dt;
- if(n.runT>0&&!n.tame){n.runT-=dt;const a=inside?n.runDir:toward(n,me)+Math.PI;n.runDir+=(Math.atan2(Math.sin(a-n.runDir),Math.cos(a-n.runDir)))*Math.min(1,dt*2);go(n,n.runDir,n.spd*1.15,dt);if(n.bark<=0&&Math.random()<dt*.6)bark(n,'汪汪！');if(n.runT<=0){n.hx=n.x;n.hy=n.y;n.mode='sniff';n.mt=3;n.bored=30}return}
+ if(n.runT>0&&!n.tame){n.runT-=dt;const a=inside?n.runDir:toward(n,me)+Math.PI;n.runDir+=(Math.atan2(Math.sin(a-n.runDir),Math.cos(a-n.runDir)))*Math.min(1,dt*2);npcGo(n,n.runDir,n.spd*1.15,dt);if(n.bark<=0&&Math.random()<dt*.6)bark(n,'汪汪！');if(n.runT<=0){n.hx=n.x;n.hy=n.y;n.mode='sniff';n.mt=3;n.bored=30}return}
  const p=inside?null:me,dp=p?dist(n,p):1e9;
  if(n.tame){n.rest=(n.rest||0)+dt;if(n.rest>3&&n.hp<n.max){n.hp=Math.min(n.max,n.hp+1);n.rest=0}
   if(n.stay)return;
   let foe=null,q=190;for(const o of npcs){const k=dist(me,o);if(hostile(o)&&k<q){foe=o;q=k}}
   if(dp>520){n.x=me.x;n.y=me.y}
   if(foe){const a=toward(n,foe);
-   if(n.hp<n.max*.3){if(dp>30)go(n,toward(n,me),n.spd,dt)}
-   else if(dist(n,foe)>foe.r+12)go(n,a,n.spd,dt);
+   if(n.hp<n.max*.3){if(dp>30)npcGo(n,toward(n,me),n.spd,dt)}
+   else if(dist(n,foe)>foe.r+12)npcGo(n,a,n.spd,dt);
    else if(n.cool<=0){n.cool=1.15;bark(n,'汪！');damage(foe,n.atk*.6,'pet')}return}
-  if(dp>110||(n.mode==='follow'&&dp>65)){n.mode='follow';go(n,toward(n,me),Math.min(n.spd,dp>230?n.spd:me.moving?150:70),dt)}
+  if(dp>110||(n.mode==='follow'&&dp>65)){n.mode='follow';npcGo(n,toward(n,me),Math.min(n.spd,dp>230?n.spd:me.moving?150:70),dt)}
   else{if(n.mode==='follow'||n.mt<=0){n.mode=Math.random()<.5?'sit':'sniff';n.mt=1.5+Math.random()*3;n.dir=Math.random()*7}
-   if(n.mode==='sniff')go(n,n.dir,30,dt)}
+   if(n.mode==='sniff')npcGo(n,n.dir,30,dt)}
   return}
  const rabbit=npcs.find(o=>o.k==='rabbit'&&dist(n,o)<150);
  if(n.mt<=0){
@@ -2323,14 +2432,14 @@ function dogThink(n,dt){if(n.jt>0)n.jt-=dt;n.mt-=dt;n.bored-=dt;n.bark-=dt;n.coo
  if(n.mode==='play'){
   if(p){n.pa=(n.pa||0)+dt*2.3;const rr=44+Math.sin(n.pa*1.7)*8,tx=p.x+Math.cos(n.pa)*rr,ty=p.y+Math.sin(n.pa)*rr,dd=Math.hypot(tx-n.x,ty-n.y);
    if(dd>110)n.pa=Math.atan2(n.y-p.y,n.x-p.x);
-   go(n,Math.atan2(ty-n.y,tx-n.x),Math.min(n.spd*1.5,60+dd*5),dt);
+   npcGo(n,Math.atan2(ty-n.y,tx-n.x),Math.min(n.spd*1.5,60+dd*5),dt);
    if((n.jc=(n.jc||0)-dt)<=0){n.jc=.9+Math.random()*1.4;n.jt=.5;if(Math.random()<.5)bark(n,'汪！')}}
   else n.mt=0}
  else if(n.mode==='sleep'){if(n.bark<=0)bark(n,'z z')}
- else if(n.mode==='sniff'||n.mode==='leave'){if(Math.hypot(n.x-n.hx,n.y-n.hy)>260)n.dir=Math.atan2(n.hy-n.y,n.hx-n.x);go(n,n.dir,n.mode==='leave'?70:32,dt)}
- else if(n.mode==='curious'){if(p&&dp>55)go(n,toward(n,me),60,dt)}
- else if(n.mode==='flee'){if(p&&dp<170)go(n,toward(n,me)+Math.PI,n.spd,dt)}
- else if(n.mode==='chase'){const r=npcs.find(o=>o.k==='rabbit'&&dist(n,o)<220);if(r&&dist(n,r)>24)go(n,toward(n,r),n.spd*.7,dt);else n.mt=0}}
+ else if(n.mode==='sniff'||n.mode==='leave'){if(Math.hypot(n.x-n.hx,n.y-n.hy)>260)n.dir=Math.atan2(n.hy-n.y,n.hx-n.x);npcGo(n,n.dir,n.mode==='leave'?70:32,dt)}
+ else if(n.mode==='curious'){if(p&&dp>55)npcGo(n,toward(n,me),60,dt)}
+ else if(n.mode==='flee'){if(p&&dp<170)npcGo(n,toward(n,me)+Math.PI,n.spd,dt)}
+ else if(n.mode==='chase'){const r=npcs.find(o=>o.k==='rabbit'&&dist(n,o)<220);if(r&&dist(n,r)>24)npcGo(n,toward(n,r),n.spd*.7,dt);else n.mt=0}}
 const PLACES={home:null,cafe:()=>door('咖啡馆',55),studio:()=>door('画室',-55),theatre:()=>door('小剧院',55),books:()=>door('书店',55),
  plaza:()=>[1450,990],gallery:()=>door('画室',55),forest:()=>[3700,1420],fish:()=>[1540,1783],river:()=>near2(STATUES[0],50,20),witch:()=>near2(STATUES[2],-55,25),slum:()=>near2(STATUES[4],60,30),meadow:()=>near2(STATUES[5],55,25)};
 const door=(n,off)=>{const h=houses.find(h=>h.name===n);return[h.x+82+off,h.y+200]};
@@ -2603,7 +2712,7 @@ function openGang(msg=''){if(rep.street<30){note('瘸腿汤姆：你还不够格
  const c=P.querySelector('[data-gclaim]');if(c)c.onclick=()=>openGang(claimGang())}
 function gangDoor(h,out){const j=gang.job;if(!j||j.ok||j.to!==h.name)return;
  if(j.type==='ship'&&count('parcel'))out.push(['交货',()=>{take('parcel');j.ok=1;note('货交出去了，回黑市找汤姆交差',4);if(copSees(240)){wanted(1);note('交货时被巡逻的警察看见了！快跑',4)}}]);
- else if(j.type==='dun')out.push(['收保护费',()=>{j.ok=1;friend[h.name]=0;robbed[h.name]=day;repAdd(-3,0,1);note('对方不情愿地递来信封。回黑市交差',4)}])}
+ else if(j.type==='dun')out.push(['收保护费',()=>{j.ok=1;friend[h.bk||h.name]=0;robbed[h.bk||h.name]=day;repAdd(-3,0,1);note('对方不情愿地递来信封。回黑市交差',4)}])}
 function villaEnter(){if(luna.met&&luna.follow){feel(-5,18);lsay('你到底在跟什么人混？',4);remember('你带她去了黑帮别墅')}}
 
 function tour(k){const T={cellar:['酒窖','满墙的橡木桶，标签上的年份旧得离谱。保镖低声说：“最里面那桶，别碰。”'],gallery:['收藏室','墙上挂着几幅你在报纸上见过的画——报道说它们三年前就失窃了。你决定不多问。']},first=!gang.seen[k];
@@ -2916,7 +3025,7 @@ function sgThink(n,dt){if(inside||n.angry||n.tame)return false;
  sgGo(n,n.tg.x,n.tg.y,n.spd,dt);if(Math.hypot(n.tg.x-n.x,n.tg.y-n.y)<60){const p=sgPick();n.tg={x:p[0],y:p[1]}}
  return true}
 const ACTS={chat:['💬','❓','❗','😄','🙂'],cheer:['🎉','😆','✨']};
-const EMO={'排队中':'⏳','…':'💭','买到了～':'😊','？':'❓','z z':'💤'};const emo=q=>EMO[q]||(/^汪/.test(q)?'🐶':q);
+const EMO={'排队中':'⏳','…':'💭','买到了～':'😊','？':'❓','z z':'💤'};const emo=q=>EMO[q]||(/^汪/.test(q)?'🐶':/^喵/.test(q)?'🐱':q);
 function formGroup(n){const mates=npcs.filter(o=>o!==n&&o.k==='civ'&&!o.act&&!(o.fleeT>0)&&!(o.fight>0)&&!o.id2&&!o.tame&&!o.sg&&dist(o,n)<220).slice(0,4);
  const plaza=inR(n.x,n.y,Z('铁塔广场'),30),night=hour()>=19||hour()<5,r=Math.random();let type='chat';
  if(plaza&&r<(night?.6:.4))type='dance';else if(r>.8)type='cheer';
@@ -2953,6 +3062,7 @@ function think(n,dt){
  if(n.k==='cop'&&n.gxGo&&gxCop(n,dt))return;
  if(n.k==='cop'&&n.extra&&!stars){steer(n,n.hx,n.hy,n.spd*.8,dt);return}
  if(n.k==='dog'){dogThink(n,dt);return}
+ if(n.k==='cat'){catThink(n,dt);return}
  if(n.k==='bro'){broThink(n,dt);return}
  if(n.k==='witch'&&witchThink(n,dt))return;
  if(n.sg&&sgThink(n,dt))return;
@@ -3766,7 +3876,7 @@ const OLOOK={
 OLOOK['酒吧']={top:'#7a1f2e',skin:'#e8c4a4',hair:'#3a2a20',hs:'short',bd:1.1,t:'tux',pants:'#2b2b33',shoe:'#111'};
 const ownerLook=k=>OLOOK[k]||null;
 /* ===== 东巴黎分店老板：每家店自己的老板、个性、台词和任务 ===== */
-{const BO={"超市@4370": ["阿梅莉", "精打细算、爱贴特价标签", "#3f8f5a", ["这一区就数我们最便宜，不信你去比。", "特价标签都是我亲手贴的。"], {"type": "bring", "item": "apple", "n": 3, "reward": 40, "text": "帮我补三个苹果到货架上"}], "咖啡馆@4560": ["朱利安", "爱摆架子、讲究咖啡豆", "#7a4a2a", ["我们的豆子是手冲的，贵有贵的道理。", "别拿我跟西边那家比。"], {"type": "reach", "zone": "西堤岛", "reward": 35, "text": "去西堤岛看看河上有没有游船"}], "面包店@4370": ["苏珊婆婆", "慈祥、做了四十年面包", "#d9a441", ["老面种养了二十年，比你还大。", "趁热吃，冷了就不香了。"], {"type": "go", "to": "旅馆", "reward": 35, "text": "把一篮可颂送到旅馆门口"}], "烤鸡店@4560": ["马塞尔", "嗓门大、爱吹牛", "#b8433a", ["整条街就我的鸡皮最脆！", "贵？那是因为好吃。"], {"type": "bring", "item": "egg", "n": 2, "reward": 40, "text": "给我两颗蛋做酱汁"}], "花店@4750": ["克莱尔", "温柔、喜欢写卡片", "#c76b9a", ["每束花我都会附一张小卡片。", "向日葵最适合送朋友。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 55, "text": "种一朵向日葵带来"}], "咖啡馆@3850": ["雷米", "懒洋洋、爱看报纸", "#5a6b7a", ["报纸说今天会下雨……也可能不会。", "慢慢喝，不赶时间。"], {"type": "reach", "zone": "杜乐丽花园", "reward": 30, "text": "去杜乐丽花园看看喷泉开了没"}], "杂货店@4100": ["法蒂玛", "热心、消息灵通", "#8a5a9a", ["女巫花园那边晚上别一个人去。", "缺什么跟我说，我帮你订。"], {"type": "go", "to": "书店", "reward": 35, "text": "把订的报纸送到书店门口"}], "超市@4780": ["奥斯卡", "傲慢、只卖进口货", "#2f5d8c", ["我们卖的是进口货，当然贵一点。", "共和广场的人都识货。"], {"type": "reach", "zone": "共和广场", "reward": 30, "text": "去共和广场发几张传单"}], "宠物店@5110": ["诺拉", "害羞、对动物比对人好", "#7bb36a", ["小蛇其实很胆小的。", "它们会记得谁对它们好。"], {"type": "bring", "item": "tomato", "n": 2, "reward": 40, "text": "给兔子带两个番茄当零食"}], "烤鸡店@5360": ["阿里", "爽快、价钱实在", "#c98b2e", ["便宜又大份，回头客最多。", "吃饱了才有力气逛巴黎。"], {"type": "reach", "zone": "巴士底广场", "reward": 35, "text": "去巴士底广场看看今天人多不多"}], "超市@5640": ["贝尔纳", "老实、薄利多销", "#4a7a3a", ["东边就我这家最便宜。", "量大从优，买多送少。"], {"type": "bring", "item": "milk", "n": 2, "reward": 35, "text": "去别家超市买两瓶牛奶，我要比比价"}], "裁缝铺@3530": ["伊薇特", "手巧、爱聊时装", "#a85a7a", ["衣服合身，人就精神。", "这一季流行贝雷帽。"], {"type": "go", "to": "画室", "reward": 40, "text": "把改好的外套送到画室门口"}], "面包店@3720": ["让-吕克", "骄傲、拿过面包比赛冠军", "#c9822f", ["冠军面包，就这个价。", "我的长棍要用双手接。"], {"type": "bring", "item": "bread", "n": 1, "reward": 40, "text": "去别家买一条面包，我要研究对手"}], "超市@3910": ["玛丽昂", "勤快、爱整理货架", "#3a8a8a", ["货架歪了我晚上会睡不着。", "牛奶放在最里面的冷柜。"], {"type": "reach", "zone": "卢森堡公园", "reward": 30, "text": "去卢森堡公园找回走丢的购物车"}], "烤鸡店@4100": ["卢卡", "年轻、爱打游戏", "#d96a3a", ["等我这局打完就帮你切鸡。", "辣酱多一点？没问题。"], {"type": "bring", "item": "egg", "n": 3, "reward": 45, "text": "帮我找三颗蛋"}], "素食餐厅@4290": ["艾娃", "温和、讲究营养", "#6a9a4a", ["多吃点绿色的，脸色会变好。", "扁豆汤是我们的招牌。"], {"type": "bring", "item": "tomato", "n": 3, "reward": 50, "text": "给我三个番茄熬汤"}], "花店@4480": ["安托万", "浪漫、爱念诗", "#d6336c", ["玫瑰是替人说出口的话。", "贵？爱情本来就不便宜。"], {"type": "bring", "item": "rose", "n": 1, "reward": 75, "text": "种一朵玫瑰给我，我要送人"}], "咖啡馆@4760": ["萨米", "外向、爱交朋友", "#8a5a3a", ["坐吧，第一次来给你打个折。", "学生都爱来我这里写作业。"], {"type": "go", "to": "小剧院", "reward": 40, "text": "把海报送到小剧院门口"}], "超市@5000": ["嘉布丽", "严肃、照规矩办事", "#5a5a8a", ["不讲价，价钱都写在上面。", "排队请往后站。"], {"type": "reach", "zone": "民族广场", "reward": 35, "text": "去民族广场看看新开的市集"}], "宠物店@4760": ["汤姆叔", "粗犷、以前当过兽医", "#8a6a45", ["狗狗打针我最在行。", "养宠物要负责一辈子。"], {"type": "bring", "item": "apple", "n": 2, "reward": 35, "text": "带两个苹果给店里的鹦鹉"}], "烤鸡店@5000": ["薇薇", "能干、一个人顾全店", "#b85a3a", ["一只烤鸡，要烤整整三个小时。", "排队的人多，说明好吃。"], {"type": "go", "to": "酒吧", "reward": 40, "text": "把一只烤鸡送到酒吧门口"}], "杂货店@5310": ["老秦", "话少、心细", "#6a6a5a", ["嗯。", "雨伞在门口，五金在里面。"], {"type": "reach", "zone": "文森公园", "reward": 40, "text": "去文森公园看看湖边的长椅还在不在"}], "裁缝铺@3200": ["路易丝", "挑剔、眼光很高", "#4a3a6a", ["布料不好我宁可不做。", "便宜的衣服穿不久。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 50, "text": "带一朵向日葵来，我要配新裙子的颜色"}]};let i=3;
+{const BO={"超市@4370": ["阿梅莉", "精打细算、爱贴特价标签", "#3f8f5a", ["这一区就数我们最便宜，不信你去比。", "特价标签都是我亲手贴的。"], {"type": "bring", "item": "apple", "n": 3, "reward": 40, "text": "帮我补三个苹果到货架上"}], "咖啡馆@4560": ["朱利安", "爱摆架子、讲究咖啡豆", "#7a4a2a", ["我们的豆子是手冲的，贵有贵的道理。", "别拿我跟西边那家比。"], {"type": "reach", "zone": "西堤岛", "reward": 35, "text": "去西堤岛看看河上有没有游船"}], "面包店@4370": ["苏珊婆婆", "慈祥、做了四十年面包", "#d9a441", ["老面种养了二十年，比你还大。", "趁热吃，冷了就不香了。"], {"type": "go", "to": "旅馆", "reward": 35, "text": "把一篮可颂送到旅馆门口"}], "烤鸡店@4560": ["巴蒂斯特", "嗓门大、爱吹牛", "#b8433a", ["整条街就我的鸡皮最脆！", "贵？那是因为好吃。"], {"type": "bring", "item": "egg", "n": 2, "reward": 40, "text": "给我两颗蛋做酱汁"}], "花店@4750": ["克莱尔", "温柔、喜欢写卡片", "#c76b9a", ["每束花我都会附一张小卡片。", "向日葵最适合送朋友。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 55, "text": "种一朵向日葵带来"}], "咖啡馆@3850": ["雷米", "懒洋洋、爱看报纸", "#5a6b7a", ["报纸说今天会下雨……也可能不会。", "慢慢喝，不赶时间。"], {"type": "reach", "zone": "杜乐丽花园", "reward": 30, "text": "去杜乐丽花园看看喷泉开了没"}], "杂货店@4100": ["法蒂玛", "热心、消息灵通", "#8a5a9a", ["女巫花园那边晚上别一个人去。", "缺什么跟我说，我帮你订。"], {"type": "go", "to": "书店", "reward": 35, "text": "把订的报纸送到书店门口"}], "超市@4780": ["奥斯卡", "傲慢、只卖进口货", "#2f5d8c", ["我们卖的是进口货，当然贵一点。", "共和广场的人都识货。"], {"type": "reach", "zone": "共和广场", "reward": 30, "text": "去共和广场发几张传单"}], "宠物店@5110": ["诺拉", "害羞、对动物比对人好", "#7bb36a", ["小蛇其实很胆小的。", "它们会记得谁对它们好。"], {"type": "bring", "item": "tomato", "n": 2, "reward": 40, "text": "给兔子带两个番茄当零食"}], "烤鸡店@5360": ["阿里", "爽快、价钱实在", "#c98b2e", ["便宜又大份，回头客最多。", "吃饱了才有力气逛巴黎。"], {"type": "reach", "zone": "巴士底广场", "reward": 35, "text": "去巴士底广场看看今天人多不多"}], "超市@5640": ["贝尔纳", "老实、薄利多销", "#4a7a3a", ["东边就我这家最便宜。", "量大从优，买多送少。"], {"type": "bring", "item": "milk", "n": 2, "reward": 35, "text": "去别家超市买两瓶牛奶，我要比比价"}], "裁缝铺@3530": ["伊薇特", "手巧、爱聊时装", "#a85a7a", ["衣服合身，人就精神。", "这一季流行贝雷帽。"], {"type": "go", "to": "画室", "reward": 40, "text": "把改好的外套送到画室门口"}], "面包店@3720": ["让-吕克", "骄傲、拿过面包比赛冠军", "#c9822f", ["冠军面包，就这个价。", "我的长棍要用双手接。"], {"type": "bring", "item": "bread", "n": 1, "reward": 40, "text": "去别家买一条面包，我要研究对手"}], "超市@3910": ["玛丽昂", "勤快、爱整理货架", "#3a8a8a", ["货架歪了我晚上会睡不着。", "牛奶放在最里面的冷柜。"], {"type": "reach", "zone": "卢森堡公园", "reward": 30, "text": "去卢森堡公园找回走丢的购物车"}], "烤鸡店@4100": ["卢卡", "年轻、爱打游戏", "#d96a3a", ["等我这局打完就帮你切鸡。", "辣酱多一点？没问题。"], {"type": "bring", "item": "egg", "n": 3, "reward": 45, "text": "帮我找三颗蛋"}], "素食餐厅@4290": ["艾娃", "温和、讲究营养", "#6a9a4a", ["多吃点绿色的，脸色会变好。", "扁豆汤是我们的招牌。"], {"type": "bring", "item": "tomato", "n": 3, "reward": 50, "text": "给我三个番茄熬汤"}], "花店@4480": ["安托万", "浪漫、爱念诗", "#d6336c", ["玫瑰是替人说出口的话。", "贵？爱情本来就不便宜。"], {"type": "bring", "item": "rose", "n": 1, "reward": 75, "text": "种一朵玫瑰给我，我要送人"}], "咖啡馆@4760": ["萨米", "外向、爱交朋友", "#8a5a3a", ["坐吧，第一次来给你打个折。", "学生都爱来我这里写作业。"], {"type": "go", "to": "小剧院", "reward": 40, "text": "把海报送到小剧院门口"}], "超市@5000": ["嘉布丽", "严肃、照规矩办事", "#5a5a8a", ["不讲价，价钱都写在上面。", "排队请往后站。"], {"type": "reach", "zone": "民族广场", "reward": 35, "text": "去民族广场看看新开的市集"}], "宠物店@4760": ["汤姆叔", "粗犷、以前当过兽医", "#8a6a45", ["狗狗打针我最在行。", "养宠物要负责一辈子。"], {"type": "bring", "item": "apple", "n": 2, "reward": 35, "text": "带两个苹果给店里的鹦鹉"}], "烤鸡店@5000": ["薇薇", "能干、一个人顾全店", "#b85a3a", ["一只烤鸡，要烤整整三个小时。", "排队的人多，说明好吃。"], {"type": "go", "to": "酒吧", "reward": 40, "text": "把一只烤鸡送到酒吧门口"}], "杂货店@5310": ["老秦", "话少、心细", "#6a6a5a", ["嗯。", "雨伞在门口，五金在里面。"], {"type": "reach", "zone": "文森公园", "reward": 40, "text": "去文森公园看看湖边的长椅还在不在"}], "裁缝铺@3200": ["路易丝", "挑剔、眼光很高", "#4a3a6a", ["布料不好我宁可不做。", "便宜的衣服穿不久。"], {"type": "bring", "item": "sunflower", "n": 1, "reward": 50, "text": "带一朵向日葵来，我要配新裙子的颜色"}]};let i=3;
  for(const h of houses){if(!h.br)continue;h.bk=h.name+'@'+(h.kx!==undefined?h.kx:h.x);const d=BO[h.bk];if(!d){delete h.bk;continue}const [who,trait,col,lines,q]=d;
   OWNERS[h.bk]={who,trait,open:OWNERS[h.name].open,col,lines,q};OLOOK[h.bk]={...CIVLOOKS[(i+=3)%CIV_BASE],top:col}}}
 // ═══ 18-owners-plants.js ═══ 函数: ownerPerson broPose npcGun npcSwing drawDog drawNpc drawNpc0 hpBar pet mixC ell plantAge germChance germTick …共20个
@@ -3796,7 +3906,7 @@ function drawNpc(n){const q=kbPose(n);if(!q)return drawNpc0(n);if(!SIL)dot(n.x+2
 function drawNpc0(n){const{x,y,k}=n;if(n.tank)return drawTank(n);if(n.inb>0)return;
  if(k==='dog')drawDog(n)
  else if(k==='rabbit'){const rv=PETV.rabbit[n.breed]||PETV.rabbit.white;dot(x,y,7,rv.c);dot(x-6,y-2,2.5,'#fff');dot(x+5,y-5,5,rv.c);if(n.breed==='lop'){box(x+1,y-8,3,10,rv.s);box(x+7,y-7,3,9,rv.s)}else{box(x+3,y-17,3,10,rv.c);box(x+8,y-16,3,9,n.breed==='gray'?rv.s:'#f3c6cc')}dot(x+7,y-6,1,'#222')}
- else if(k==='cat')drawCat(x,y,n.breed,n.face||1)
+ else if(k==='cat'){const fc=n.face||1;drawCat(x,y,n.breed,fc,n.sit?1:0);if(n.tame)box(x+fc*(n.sit?2:6)-1.5,y+(n.sit?-5:-3),3,3,'#d0332f');if(n.bark>0&&!SIL)text(emo(n.say),x+4,y-24,15,'#222')}
  else if(k==='bird')drawBird(x,y-4,n.breed,n.face||1)
  else if(k==='snake')drawSnake(x,y,n.breed,40,t*1.2+(n.breed||'').length,0,4)
  else if(n.id2==='tom'){g.save();ownerPerson(x,y,'黑市');g.restore()}
@@ -7054,6 +7164,96 @@ window.__nx={BKT,BKA,buskSched,RAMPS,ROUTES,buildRoute,get race(){return race},o
  /* 兜底：不是走出去的（比如倒在屋里）也要把屋里的警察放回外面，不能凭空消失 */
  const _u9=update;update=function(dt){_u9(dt);try{if(inside)snap=ic.filter(c=>!c.thug&&!c.devil&&c.src);else if(snap){const g=snap.filter(c=>!npcs.includes(c.src));snap=null;if(g.length)window.copBack(g,lastDoor)}}catch(e){}};
 })();
+
+/* ===== 塞纳河抛尸：扛着尸体站在河边，动作键出现“丢进塞纳河”。入水后先沉一下，再变成一团黑影顺水往东漂 ===== */
+(function(){
+ const FL=[],SINK=1.1;let hintT=0;window.__floaters=FL;
+ const nearRiver=()=>!inside&&me.x>0&&me.x<RIVER_END-40&&!inEll(me.x,me.y,ISL,0)&&(Math.abs(me.y-riverY(me.x))<150||inEll(me.x,me.y,WIDEW,50));
+ function splashSnd(){try{if(AC&&SND_ON){const t0=AC.currentTime;noise(t0,.28,.3,2600,300);tone(110,t0+.03,.18,'sine',.1)}}catch(e){}}
+ function dump(){const c=corpseCarry;if(!c)return;corpseCarry=null;c.carried=false;corpses=corpses.filter(o=>o!==c);
+  const x=Math.max(20,Math.min(RIVER_END-120,me.x+Math.cos(me.dir)*26)),sg=me.y<riverY(me.x)?-1:1,off=sg*56;
+  FL.push({x,y:riverY(x)+off,off,age:0,v:12+Math.random()*8,ph:Math.random()*6.28,c0:Object.assign({},c,{in:null,hidden:false,trunk:null,carried:false,t:99})});
+  if(FL.length>24)FL.shift();
+  splashSnd();const seen=witnessed(2);scare(me.x,me.y,320);
+  note(seen?'尸体落进了河里，但被警察看到了！':'扑通。尸体沉进塞纳河，很快变成一团黑影，顺着水漂远了。',4);save()}
+ const _ca=corpseActs;corpseActs=function(){const a=_ca.apply(this,arguments);
+  if(corpseCarry&&!me.car&&!me.riding&&nearRiver())a.unshift(['丢进塞纳河',dump]);return a};
+ const _wa=waterArt;waterArt=function(){_wa.apply(this,arguments);if(!FL.length)return;
+  const v=view(),x0=v.x-80,x1=v.x+W/v.z+80,y0=v.y-80,y1=v.y+H/v.z+80;
+  for(const f of FL){if(f.x<x0||f.x>x1||f.y<y0||f.y>y1)continue;
+   const fade=f.x<RIVER_END-420?1:Math.max(0,(RIVER_END-80-f.x)/340);
+   if(f.age<SINK){const p=f.age/SINK;
+    drawCorpse(Object.assign({},f.c0,{x:f.x,y:f.y}));
+    g.save();g.fillStyle='rgba(63,127,166,'+Math.min(1,p*1.15)+')';g.beginPath();g.ellipse(f.x,f.y,26,12,0,0,7);g.fill();
+    g.strokeStyle='rgba(255,255,255,'+(.6*(1-p))+')';g.lineWidth=2;for(let k=0;k<2;k++){g.beginPath();g.ellipse(f.x,f.y,8+p*30+k*12,4+p*14+k*6,0,0,7);g.stroke()}
+    if(p<.55)for(let i=0;i<7;i++){const a=i*.9+f.ph,h=Math.sin(p/.55*3.1)*(14+i%3*6);g.fillStyle='rgba(200,230,245,'+(.8*(1-p))+')';g.beginPath();g.arc(f.x+Math.cos(a)*(6+p*30),f.y-h+Math.sin(a)*4,2.2,0,7);g.fill()}
+    g.restore();continue}
+   const gr=Math.min(1,(f.age-SINK)/2.5),px=f.x,py=f.y+Math.sin(t*1.1+f.ph)*3;
+   g.save();g.translate(px,py);
+   g.fillStyle='rgba(10,14,26,'+(.18*gr*fade)+')';g.beginPath();g.ellipse(0,0,46*gr,19*gr,0,0,7);g.fill();
+   for(let k=1;k<=4;k++){g.fillStyle='rgba(10,14,26,'+(.24*gr*fade/k)+')';g.beginPath();g.ellipse(-k*16*gr,Math.sin(t*.8+k+f.ph)*4,Math.max(1,(16-k*2)*gr),Math.max(1,(7-k)*gr),0,0,7);g.fill()}
+   for(let k=0;k<5;k++){const a=k*1.9+t*(.25+k*.06)+f.ph;g.fillStyle='rgba(6,9,18,'+(.82*fade)+')';g.beginPath();g.ellipse(Math.cos(a)*9*gr,Math.sin(a*1.3)*4*gr,Math.max(1,(17-k*1.5)*gr),Math.max(1,(8-k*.6)*gr),Math.sin(a)*.6,0,7);g.fill()}
+   g.restore()}};
+ const _u8=update;update=function(dt){_u8(dt);try{if(!paused){for(let i=FL.length-1;i>=0;i--){const f=FL[i];f.age+=dt;if(f.age>SINK){f.x+=f.v*dt;f.off*=Math.max(0,1-.12*dt)}f.y=riverY(f.x)+f.off+Math.sin(f.age*.5+f.ph)*10*Math.min(1,f.age/6);if(f.x>RIVER_END-70)FL.splice(i,1)}
+   if(corpseCarry&&nearRiver()&&t>hintT){hintT=t+40;note('河就在旁边：点动作键“丢进塞纳河”',4)}}}catch(e){}};
+})();
+
+/* ===== 变装：被警察看到后，躲开视线换一身，通缉消退更快；另外 4 套新衣服的画法、整套购买/一键穿 ===== */
+(function(){
+ const SETS=[
+  {id:'night',n:'夜行者',d:'黑面罩、反光防风夹克、工装裤、软底鞋。最难认出来。'},
+  {id:'gent',n:'巴黎绅士',d:'圆顶礼帽、三件套西装、西裤、牛津皮鞋。谁会怀疑绅士？'},
+  {id:'artist',n:'街头画家',d:'报童帽、沾颜料的罩衫、灯芯绒裤、帆布鞋。看起来很穷但很无害。'},
+  {id:'tour',n:'度假游客',d:'草帽、夏威夷花衬衫、米色长裤、凉鞋。在巴黎，没人比游客更显眼，也没人比游客更不可疑。'}];
+ const setItems=id=>SLOTS.map(([k])=>{const x=WEAR[k].find(w=>w.set===id);return x&&{k,x}}).filter(Boolean);
+ const setOwn=id=>setItems(id).every(o=>wearOwn(o.x));
+ const putOn=id=>{for(const o of setItems(id))eq[o.k]=o.x.id};
+ /* —— 新帽子、新上衣的画法（接在原来的 person 后面画，坐标和原来一致）—— */
+ const NH={
+  bowler(){g.fillStyle='#121216';g.beginPath();g.ellipse(0,-19.2,11.8,2.4,0,0,7);g.fill();g.fillStyle='#1b1b20';g.beginPath();g.arc(0,-19.4,7.8,Math.PI,0);g.fill();box(-7.8,-21.8,15.6,2.4,'#6b1f24')},
+  news(){g.fillStyle='#7d6342';g.beginPath();g.ellipse(5,-19.4,6.4,1.8,0,0,7);g.fill();g.fillStyle='#a98a63';g.beginPath();g.ellipse(0,-22.6,9.6,4.8,0,0,7);g.fill();g.fillStyle='#bb9c73';g.beginPath();g.ellipse(.6,-24.4,5.6,2.2,0,0,7);g.fill();dot(0,-26.4,1.1,'#7a5f3c')},
+  straw(){g.fillStyle='#c9a352';g.beginPath();g.ellipse(0,-19.6,15,3.8,0,0,7);g.fill();g.fillStyle='#d9b86a';g.beginPath();g.ellipse(0,-20.2,15,3.4,0,0,7);g.fill();g.fillStyle='#e4c77d';g.beginPath();g.arc(0,-21,7.4,Math.PI,0);g.fill();box(-7.4,-23.2,14.8,2.3,'#c0392b');for(let q=0;q<7;q++)box(-12+q*4,-20.4,1,1.2,'#b8944a')}};
+ const NT={
+  wbrk(c,b){box(-9*b,-1,18*b,1.5,'#cfe0ea');box(-9*b,3.2,18*b,1.1,'#cfe0ea');box(-.5,-8,1,16,shade(c,-18));box(-5,-8.2,10,1.4,shade(c,-12))},
+  suit(c,b){poly('#f4f1ea',[[-3.5,-8.5],[3.5,-8.5],[0,4]]);poly('#6e1f2b',[[-1,-8],[1,-8],[1.6,-1],[0,2],[-1.6,-1]]);poly(shade(c,-28),[[-8*b,-8.5],[-3.5,-8.5],[-.4,3.5],[-6*b,2]]);poly(shade(c,-28),[[8*b,-8.5],[3.5,-8.5],[.4,3.5],[6*b,2]]);dot(0,5.5,.9,'#111');dot(0,8,.9,'#111');box(4.5*b,-3,3,1.6,'#f4f1ea')},
+  smock(c,b){box(-6*b,-8.5,1.2,5,'#8a7a5a');box(4.8*b,-8.5,1.2,5,'#8a7a5a');box(-3.5,2,7,4.5,shade(c,-14));dot(-5*b,-2,1.6,'#d9463a');dot(3.5*b,0,1.4,'#2f6fb0');dot(-2,5.5,1.3,'#e8b84b');dot(5*b,-5,1.2,'#3f8a5a');dot(0,-3,1,'#8a4fb0')},
+  aloha(c,b){poly('#f4f1ea',[[-5,-8.5],[0,-4],[5,-8.5]]);dot(-5*b,-3.6,2.3,'#ffd166');dot(4*b,-1,2.6,'#ff7a59');dot(-3*b,3.6,2.4,'#f7f2e8');dot(5*b,5.2,1.8,'#ffd166');dot(0,.6,1.2,'#2e8b57');dot(-6.4*b,-1.4,1,'#2e8b57');dot(2*b,3,1,'#2e8b57');dot(6.4*b,2.4,1,'#2e8b57')}};
+ const _pr=person;person=function(x,y,col,hat,L){_pr.apply(this,arguments);
+  try{const tp=(L&&L.t)||'',HD=NH[hat],TP=NT[tp];if(!HD&&!TP)return;
+   g.save();g.translate(x,y);if(L&&L.sc){g.translate(0,17*(1-L.sc));g.scale(L.sc,L.sc)}
+   if(TP)TP(col,(L&&L.bd)||1);if(HD)HD();g.restore()}catch(e){}};
+ /* —— 裁缝铺：整套购买（8.5 折）—— */
+ const _ow=openWardrobe;openWardrobe=function(msg){_ow.apply(this,arguments);try{
+  const p=$('panel'),M=pm(),anchor=[...p.querySelectorAll('p')].find(e=>/^金币/.test(e.textContent));if(!anchor)return;
+  const box0=document.createElement('div');
+  box0.innerHTML='<p><b>整套搭配（8.5 折）</b></p>'+SETS.map(S=>{const it=setItems(S.id),cost=it.filter(o=>!wearOwn(o.x)).reduce((a,o)=>a+Math.round(o.x.price*M),0),pr=Math.round(cost*.85),worn=it.every(o=>eq[o.k]===o.x.id);
+   return'<div class="row"><span><b>'+S.n+'</b><br><small>'+S.d+'</small><br>'+(cost?pr+' 金币':'已全部拥有')+'</span><button data-set="'+S.id+'">'+(worn?'穿着中':cost?'购买整套':'穿上整套')+'</button></div>'}).join('');
+  anchor.after(box0);
+  box0.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const id=b.dataset.set,it=setItems(id),cost=it.filter(o=>!wearOwn(o.x)).reduce((a,o)=>a+Math.round(o.x.price*M),0),pr=Math.round(cost*.85);
+   if(cost&&coins<pr){openWardrobe('金币不够');return}
+   if(cost){coins-=pr;for(const o of it)if(!wearOwn(o.x))wear.push(o.x.id)}putOn(id);save();openWardrobe(cost?'买下整套并穿上了':'换好了')})}catch(e){}};
+ /* —— 角色面板：已拥有的整套可以一键穿上（躲在小巷里换装用）—— */
+ const _om=openMe;openMe=function(){_om.apply(this,arguments);try{
+  const p=$('panel'),anchor=[...p.querySelectorAll('p')].find(e=>/换装：新衣服去裁缝铺买/.test(e.textContent));if(!anchor)return;
+  const own=SETS.filter(S=>setOwn(S.id));
+  anchor.innerHTML+='<br>变装：被警察看见后，躲开他们的视线换一身，通缉消退会快很多（帽子和外套最管用）。';
+  if(!own.length)return;const d=document.createElement('div');d.style.cssText='margin:6px 0;display:flex;flex-wrap:wrap;gap:6px';
+  d.innerHTML=own.map(S=>'<button data-qs="'+S.id+'">穿上【'+S.n+'】</button>').join('');anchor.after(d);
+  d.querySelectorAll('[data-qs]').forEach(b=>b.onclick=()=>{putOn(b.dataset.qs);save();openMe()})}catch(e){}};
+ /* —— 变装逻辑：记住警察最后一次看到你的样子；之后躲开视线时，每换掉一件就多攒“冷静”进度 —— */
+ let seenEq=null,lastF=0;const W={hat:.6,top:.6,pants:.2,shoe:.1};
+ const factor=()=>{if(!seenEq)return 0;let f=0,ch=0;for(const k in W)if(eq[k]!==seenEq[k]){f+=W[k];ch++;if(k==='hat'&&(wearOf('hat',eq.hat).dg||0))f+=wearOf('hat',eq.hat).dg}
+  if(ch>=3){const s=SETS.find(S=>setItems(S.id).every(o=>eq[o.k]===o.x.id));if(s)f+=.3}return f};
+ const _u7=update;update=function(dt){_u7(dt);try{
+  if(!stars){seenEq=null;lastF=0;return}
+  if(paused)return;
+  const seen=copSees(320)||(inside&&me.enterSeen)||(heli&&!inside&&dist({x:heli.sx,y:heli.sy},me)<HR);
+  if(seen){seenEq=Object.assign({},eq);if(lastF>0){lastF=0}return}
+  const f=factor();if(f>0)calm+=dt*f;
+  if(f>0&&lastF===0)note(f>=1.2?'换了一身行头，几乎没人认得出你了':'换了行头，警察没那么容易认出你了',3.5);
+  else if(f===0&&lastF>0)note('又换回了被他们看到的样子……',3);
+  lastF=f}catch(e){}};
+})();
 </script>
 
 <script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}/* 亚历克斯的专属跑车：橙色车身、两条黑色赛车条纹、尾翼 */
@@ -7330,16 +7530,50 @@ function petTick(dt){const list=(homePets[inside.name]||[]).filter(petHere),[x0,
   if(s.st==='flee'){if(s.path.length){if(pWalk(p,s,s.v,dt)&&s.then){const g=s.then;s.then=null;g()}}
     else if((s.tm-=dt)<=0)pIdle(s);else pGo2(p,s,x0,x1,y0,y1);continue}
   if(s.st==='chase'){if(!s.path.length||(s.re=(s.re||0)-dt)<=0){s.re=.5;pGo(p,s,o.x+(p.x<o.x?-20:20),o.y+(so.lift?24:0),88);s.st='chase'}pWalk(p,s,88,dt)}
-  if(s.st==='play'){s.ph+=dt*3.2;p.x=s.cx+Math.cos(s.ph)*24;p.y=s.cy+Math.sin(s.ph)*13}
+  if(s.st==='wand')wandStep(p,s,dt);
+ if(s.st==='hunt')huntStep(p,s,dt);
+ if(s.st==='play'){s.ph+=dt*3.2;p.x=s.cx+Math.cos(s.ph)*24;p.y=s.cy+Math.sin(s.ph)*13}
   if((s.tm-=dt)<=0){if(s.st==='idle')pChoose(p,s,list);else{if(o)pIdle(so);pIdle(s)}}}}
 function pGo2(p,s,x0,x1,y0,y1){const tm=s.tm;pGo(p,s,pRnd(x0,x1),pRnd(y0,y1),105);s.st='flee';s.tm=tm}
-const PBUB={groom:'👅♥',cuddle:'💤',rest:'💤',play:'♪',chase:'汪！',flee:'‼',perch:'嘶…',watch:'👀'};
+/* ===== 逗猫棒：不同毛色玩法不同 [周期秒, 扑跳高度, 追赶速度, 气泡] ===== */
+const WAND={orange:[2.6,8,60,'翻肚皮～'],black:[3,40,150,'盯…扑！'],white:[4.5,14,55,'哼。'],tabby:[1.3,24,170,'抓到啦！'],siam:[1.8,20,110,'喵喵喵！']};
+const wandTip=()=>({x:me.x+Math.sin(t*2.3)*55,y:me.y-18+Math.sin(t*4.6)*18});
+function playCat(p){const [x0,x1,y0,y1]=pBounds();for(const q of (homePets[inside.name]||[]).filter(petHere)){const s=PST.get(q);if(s&&q.type==='cat'&&(q===p||dist(q,me)<170)){pIdle(s);pSet(s,'wand',14);s.ph=q===p?0:Math.random()*2}}note('晃动逗猫棒！走动一下，猫咪会追着羽毛跑',4)}
+function wandStep(p,s,dt){const v=WAND[p.breed]||WAND.orange,w=wandTip(),[x0,x1,y0,y1]=pBounds();s.ph+=dt;const c=(s.ph%v[0])/v[0],leap=c>.45&&c<.8;
+ s.lift=leap?Math.sin((c-.45)/.35*Math.PI)*v[1]:0;s.crouch=c>.25&&c<=.45;s.roll=p.breed==='orange'&&c>=.8?Math.PI:0;s.say=leap||s.roll?v[3]:'';
+ const dx=w.x-p.x,dy=w.y+30-p.y,d=Math.hypot(dx,dy),m=Math.min(d,(leap?v[2]*1.6:s.crouch?0:v[2]*.5)*dt);s.face=dx<0?-1:1;
+ if(d>4){p.x=Math.max(x0,Math.min(x1,p.x+dx/d*m));p.y=Math.max(y0,Math.min(y1,p.y+dy/d*m))}}
+function drawWand(){const w=wandTip();g.strokeStyle='#8a5a32';g.lineWidth=3;g.beginPath();g.moveTo(me.x+8,me.y);g.lineTo(me.x+22,me.y-34);g.stroke();
+ g.strokeStyle='#ddd';g.lineWidth=1;g.beginPath();g.moveTo(me.x+22,me.y-34);g.quadraticCurveTo((me.x+w.x)/2,w.y-30,w.x,w.y);g.stroke();
+ for(let i=-1;i<2;i++){g.fillStyle=['#e8485a','#f4d03f','#3fa8c8'][i+1];g.beginPath();g.ellipse(w.x+i*5,w.y+6,3,8,-i*.6+Math.sin(t*12)*.3,0,7);g.fill()}}
+/* ===== 老鼠：偶尔从墙洞钻进家里，猫会去抓 ===== */
+let mice=[],miceAt='',miceT=6;
+function mouseTick(dt){const [x0,x1,y0,y1]=pBounds();if(miceAt!==inside.name){miceAt=inside.name;mice=[];miceT=6}
+ if((miceT-=dt)<=0){miceT=pRnd(25,45);if(mice.length<3){const x=Math.random()<.5?x0:x1,y=pRnd(y0,y1);mice.push({x,y,tx:x,ty:y,life:40})}}
+ const cats=(homePets[inside.name]||[]).filter(p=>p.type==='cat'&&petHere(p));
+ for(const p of cats){const s=PST.get(p);if(!s||!mice.length||s.f?.id==='fishtank'||!['idle','go','rest','watch','cuddle','groom','wait'].includes(s.st))continue;
+  const m=mice.reduce((a,b)=>dist(p,a)<dist(p,b)?a:b);if(['rest','cuddle','groom'].includes(s.st)&&dist(p,m)>100)continue;pIdle(s);pSet(s,'hunt',9);s.m=m}
+ for(const m of mice){m.life-=dt;const c=cats.find(p=>PST.get(p)?.st==='hunt'&&dist(p,m)<75);let v=45;
+  if(c){v=m.life>25?95:70;if(!m.run||Math.hypot(m.tx-m.x,m.ty-m.y)<8){m.tx=c.x<m.x?pRnd(m.x,x1):pRnd(x0,m.x);m.ty=pRnd(y0,y1);m.run=1}}
+  else{m.run=0;if(Math.hypot(m.tx-m.x,m.ty-m.y)<4&&Math.random()<dt){m.tx=pRnd(x0,x1);m.ty=pRnd(y0,y1)}}
+  const dx=m.tx-m.x,dy=m.ty-m.y,d=Math.hypot(dx,dy);if(d>1){const k=Math.min(d,v*dt)/d;m.x+=dx*k;m.y+=dy*k;m.face=dx<0?-1:1}}
+ mice=mice.filter(m=>m.life>0)}
+function huntStep(p,s,dt){const m=s.m;s.roll=0;s.say='';s.lift=0;s.crouch=false;if(!mice.includes(m))return pIdle(s);
+ const v=(WAND[p.breed]||WAND.orange)[2],d=dist(p,m),dx=m.x-p.x,dy=m.y-p.y;s.face=dx<0?-1:1;
+ s.crouch=d>55&&d<110&&s.tm>7;const sp=s.crouch?18:d<55?v*1.5:v;if(d<55)s.lift=Math.sin(d/55*Math.PI)*14;
+ const k=Math.min(d,sp*dt)/(d||1);p.x+=dx*k;p.y+=dy*k;
+ if(dist(p,m)<10){mice.splice(mice.indexOf(m),1);pSet(s,'proud',3);s.lift=0;note(p.sex+petName(p)+'抓到了一只老鼠！',3)}}
+function drawMice(){for(const m of mice){g.save();g.translate(m.x,m.y+6);g.scale(m.face||1,1);g.strokeStyle='#d99a9a';g.lineWidth=1.5;g.beginPath();g.moveTo(-6,1);g.quadraticCurveTo(-12,-4+Math.sin(t*10)*3,-17,1);g.stroke();
+ g.fillStyle='#8d8a88';g.beginPath();g.ellipse(0,0,8,5,0,0,7);g.fill();dot(7,-1,3.5,'#8d8a88');dot(5,-5,2.5,'#c9a0a0');dot(8,-2,1,'#111');g.restore()}}
+const PBUB={hunt:'👀',proud:'抓到啦！',groom:'👅♥',cuddle:'💤',rest:'💤',play:'♪',chase:'汪！',flee:'‼',perch:'嘶…',watch:'👀'};
 function drawPets(){if(!inside||!owned.includes(inside.name))return;
  for(const p of (homePets[inside.name]||[]).filter(petHere).sort((a,b)=>a.y-b.y)){const s=PST.get(p)||{st:'idle'},k=(.55+.45*Math.min(1,(day-p.born)/ADULT))*(s.st==='rest'&&s.f?.id==='doghouse'?.8:1);
   const x=p.x+(s.st==='idle'?Math.sin(t+p.id)*3:s.st==='groom'&&s.ph===0?Math.sin(t*7)*3:0),y=p.y-(s.lift||0);
-  pet(p.type,x,y,k,p.breed);if(PBUB[s.st]&&!(s.st==='groom'&&s.ph))text(PBUB[s.st],x+10,y-24+Math.sin(t*3+p.id)*2,12,'#fff');
-  text(p.sex+(p.due!==undefined?' 怀宝宝':''),x,y+24,10)}}
-{const _u=update;update=function(dt){_u(dt);if(!paused&&inside&&!vault&&owned.includes(inside.name))petTick(dt)}}
+  if(s.st==='wand'||s.st==='hunt'){g.save();g.translate(x,y);g.rotate(s.roll||0);g.scale(s.face||1,s.crouch?.72:1);pet(p.type,0,0,k,p.breed);g.restore();if(s.say)text(s.say,x,y-26,12,'#fff')}else pet(p.type,x,y,k,p.breed);if(PBUB[s.st]&&!(s.st==='groom'&&s.ph))text(PBUB[s.st],x+10,y-24+Math.sin(t*3+p.id)*2,12,'#fff');
+  text(p.sex+(p.due!==undefined?' 怀宝宝':''),x,y+24,10)}
+  if((homePets[inside.name]||[]).some(p=>PST.get(p)?.st==='wand'))drawWand();drawMice()}
+{const _d=drawPets;drawPets=function(){_d();drawPaper()}}
+{const _u=update;update=function(dt){_u(dt);if(!paused&&inside&&!vault&&owned.includes(inside.name)){mouseTick(dt);petTick(dt)}}}
 /* 宠物家具 */
 Object.assign(FS,{cattree:[-14,-8,28,24],doghouse:[-20,-16,40,30],fishtank:[-24,-14,48,28]});
 {const _d=drawFurn2;drawFurn2=function(id,x,y){
